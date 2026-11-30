@@ -77,7 +77,16 @@ Para desplegar, copia las variables `ALPHA_DEMO_*` y `ALPHA_ACTA_*` a Vercel, si
 
 ### ACTA de punta a punta
 
-ACTA solo acepta como emisor la wallet asociada a `ACTA_API_KEY`; el destinatario puede ser cualquier dirección. Por eso la emisión ocurre en el servidor:
+ACTA solo acepta como emisora la wallet asociada a `ACTA_API_KEY`; el destinatario puede ser cualquier dirección. La demo emite de dos formas.
+
+**Con la wallet dueña de la key (la que se usa hoy).** `NEXT_PUBLIC_ACTA_ISSUER_ADDRESS` es la dirección pública de esa wallet (`GDGZ…XIIFD`). Cuando esa wallet está conectada en `/demo`, el paso de la credencial lo firma ella en el navegador:
+1. `credential-input` devuelve la raíz, las parcelas aptas y la cooperativa del lote, sin emitir nada.
+2. El SDK de ACTA, a través de `/api/acta`, registra el `did:stellar` de la wallet la primera vez, crea su bóveda y emite la credencial `AlphaPassLotPassport`. Todo se firma en Freighter.
+3. Se comprueba con `verify-vc`.
+
+Ningún secreto pasa por el servidor. Con cualquier otra wallet, el paso se puede omitir y queda explicado en la página.
+
+**Con una emisora en el servidor.** Si `ALPHA_ACTA_ISSUER_SECRET` es la wallet de la key:
 1. La emisora (`ALPHA_ACTA_ISSUER_SECRET`) crea una bóveda patrocinada para la cooperativa (`/contracts/sponsored-vault/create`).
 2. Emite ahí la credencial `AlphaPassLotPassport` con la raíz del pasaporte (`/contracts/vc/issue`).
 3. Comprueba la credencial con `verify-vc`.

@@ -11,7 +11,7 @@
 // 4. Si existe ALPHA_ACTA_ISSUER_SECRET (la wallet de la API key de ACTA), registra
 //    su did:stellar una sola vez y guarda la identidad en ALPHA_ACTA_ISSUER_IDENTITY.
 // Se puede repetir: cada paso comprueba primero si ya está hecho.
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import {
   Account, Asset, Contract, Horizon, Keypair, Networks, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
@@ -31,10 +31,15 @@ if (!PASSPORT || !USDC.issuer) throw new Error("Faltan NEXT_PUBLIC_LOT_PASSPORT_
 
 const step = (msg) => console.log(`· ${msg}`);
 
-function saveEnv(name, value) {
+function saveEnv(name, value, { replace = false } = {}) {
   const current = readFileSync(ENV_FILE, "utf8");
-  if (new RegExp(`^${name}=.+`, "m").test(current)) return;
-  appendFileSync(ENV_FILE, `${current.endsWith("\n") ? "" : "\n"}${name}=${value}\n`);
+  const line = new RegExp(`^${name}=.*$`, "m");
+  if (line.test(current)) {
+    if (!replace && new RegExp(`^${name}=.+`, "m").test(current)) return;
+    writeFileSync(ENV_FILE, current.replace(line, () => `${name}=${value}`));
+  } else {
+    appendFileSync(ENV_FILE, `${current.endsWith("\n") ? "" : "\n"}${name}=${value}\n`);
+  }
   process.env[name] = value.replace(/^'|'$/g, "");
 }
 
@@ -136,10 +141,15 @@ async function actaIdentity() {
   }
   const kp = Keypair.fromSecret(secret);
   await friendbot(kp, "Emisora ACTA");
-  if (process.env.ALPHA_ACTA_ISSUER_IDENTITY?.trim()) {
+  // Una identidad registrada para otra wallet (se cambió la emisora) se vuelve a registrar.
+  const saved = process.env.ALPHA_ACTA_ISSUER_IDENTITY?.trim().replace(/^'|'$/g, "");
+  let savedController;
+  try { savedController = saved ? JSON.parse(saved).controller : undefined; } catch { savedController = undefined; }
+  if (savedController === kp.publicKey()) {
     step("Emisora ACTA: identidad did:stellar ya registrada");
     return;
   }
+  if (saved) step("Emisora ACTA: la identidad guardada es de otra wallet; se registra la de la emisora actual");
   const { ActaClient, InMemoryIssuerIdentityStorage } = await import("@acta-team/credentials");
   const storage = new InMemoryIssuerIdentityStorage();
   const acta = new ActaClient(process.env.ACTA_API_URL ?? "https://sandbox-api.acta.build", process.env.ACTA_API_KEY, { storage });
@@ -149,7 +159,7 @@ async function actaIdentity() {
     return tx.toXDR();
   };
   const identity = await acta.getOrCreateIssuerIdentity({ controller: kp.publicKey(), signTransaction });
-  saveEnv("ALPHA_ACTA_ISSUER_IDENTITY", `'${JSON.stringify(identity)}'`);
+  saveEnv("ALPHA_ACTA_ISSUER_IDENTITY", `'${JSON.stringify(identity)}'`, { replace: true });
   step(`Emisora ACTA: ${identity.did} registrada y guardada en ${ENV_FILE}`);
 }
 

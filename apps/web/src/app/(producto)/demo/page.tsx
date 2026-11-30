@@ -26,6 +26,8 @@ type DemoStatus = {
   requirements: Record<Role, string[]>;
   sponsor?: string | null;
   actaReason?: string | null;
+  /** Wallet dueña de la API key de ACTA: si es la conectada, emite la credencial en el navegador. */
+  actaWalletIssuer?: string | null;
 };
 
 const ROLE_LABEL: Record<Role, string> = { cooperativa: "Cooperativa", importador: "Importador", verificador: "Verificador" };
@@ -138,6 +140,8 @@ export default function DemoPage() {
   }, [address, role]);
 
   const nextIndex = STEPS.findIndex((s) => !state.done[s.key]);
+  const walletIssues = Boolean(address && status?.actaWalletIssuer && address === status.actaWalletIssuer);
+  const isMine = (step: Step) => step.actor === role || (step.key === "credential" && walletIssues);
   const finished = nextIndex === -1;
   const started = Boolean(state.lotId);
 
@@ -182,6 +186,21 @@ export default function DemoPage() {
         return { ...current, startedAt: Date.now(), lotId: r.lotId, risks: r.risks, source: r.source, done: { ...current.done, start: { note } } };
       }
       case "credential":
+        if (walletIssues) {
+          // La firma la wallet dueña de la API key de ACTA: el secreto nunca sale de ella.
+          const input = await callDemo<{ lotId: string; cooperative: string; cooperativeAddress: string; passportRoot: string; parcels: { id: string; bags: number; risk: string }[] }>(
+            { action: "credential-input", ...base, lotId: current.lotId, risks: current.risks });
+          setMsg({ kind: "ok", text: "Firma en tu wallet la credencial del lote. La primera vez ACTA también registra tu identidad." });
+          const { getActaBridge } = await import("@/lib/acta-bridge");
+          const acta = getActaBridge();
+          const issued = await acta.issuePassport({ ...input, verifiedWith: "Whisp (FAO)" }, address!);
+          const verified = await acta.verifyPassport(address!, issued.vcId).catch(() => null) as { status?: string } | null;
+          return {
+            ...current,
+            signatures: (current.signatures ?? 0) + 1,
+            done: { ...current.done, credential: { hash: issued.txId, note: `Credencial ${issued.vcId} · estado ${verified?.status ?? "emitida"}` } },
+          };
+        }
         result = await callDemo({ action: "credential", ...base, lotId: current.lotId, risks: current.risks });
         break;
       case "anchor":
@@ -234,8 +253,8 @@ export default function DemoPage() {
     setMsg(null);
     for (let i = STEPS.findIndex((s) => !current.done[s.key]); i !== -1 && i < STEPS.length; i++) {
       const step = STEPS[i];
-      if (i !== nextIndex && step.actor === role) break;
-      if (step.key === "credential" && status && !status.acta) break;
+      if (i !== nextIndex && isMine(step)) break;
+      if (step.key === "credential" && status && !status.acta && !walletIssues) break;
       setBusy(step.key);
       try {
         current = await runStep(step, current);
@@ -287,7 +306,7 @@ export default function DemoPage() {
   const elapsed = state.startedAt ? Math.max(0, ((state.finishedAt ?? Date.now()) - state.startedAt) / 1000) : 0;
   const elapsedText = elapsed >= 60 ? `${Math.floor(elapsed / 60)} min ${Math.round(elapsed % 60)} s` : `${Math.round(elapsed)} s`;
   const sponsoredXlm = (state.sponsoredFee ?? 0) / 1e7;
-  const credentialBlocked = current?.key === "credential" && status && !status.acta;
+  const credentialBlocked = current?.key === "credential" && status && !status.acta && !walletIssues;
   const missingRequirements = status?.requirements?.[role] ?? [];
   const demoAvailable = Boolean(status && !statusLoading && !statusError && missingRequirements.length === 0);
 
@@ -373,7 +392,7 @@ export default function DemoPage() {
           <ol className={styles.steps}>
             {STEPS.map((step, i) => {
               const done = state.done[step.key];
-              const mine = step.actor === role;
+              const mine = isMine(step);
               const dataState = done ? (done.rejected ? "rejected" : "done") : i === nextIndex ? "current" : "pending";
               return (
                 <li key={step.key} className={styles.step} data-state={dataState}>
@@ -402,7 +421,7 @@ export default function DemoPage() {
             <div className={`product-inline-actions ${styles.actions}`}>
               {current && (
                 <button className="btn" type="button" disabled={busy !== null || !demoAvailable || Boolean(credentialBlocked)} onClick={advance}>
-                  {busy ? "Procesando en Stellar Testnet…" : current.actor === role ? `Firmar: ${current.label.toLowerCase()}` : `Continuar: ${current.label.toLowerCase()}`}
+                  {busy ? "Procesando en Stellar Testnet…" : isMine(current) ? `Firmar: ${current.label.toLowerCase()}` : `Continuar: ${current.label.toLowerCase()}`}
                 </button>
               )}
               {current?.optional && credentialBlocked && (

@@ -71,6 +71,8 @@ export async function POST(request: Request) {
       return Response.json({
         house, acta: acta.ok, actaReason: acta.reason ?? null, approver: process.env.ALPHA_APPROVER_PUBLIC?.trim() || null, requirements,
         sponsor: sponsorConfigured() ? sponsorKeypair().publicKey() : null,
+        // Wallet dueña de la API key de ACTA: si es la que está conectada, emite ella en el navegador.
+        actaWalletIssuer: process.env.NEXT_PUBLIC_ACTA_ISSUER_ADDRESS?.trim() || null,
       });
     }
 
@@ -98,7 +100,7 @@ export async function POST(request: Request) {
     assertAddress(body.address);
     const user = body.address;
     assertNotHouse(user);
-    if (["prepare", "start", "credential", "anchor", "escrow-deploy", "escrow-fund", "attest", "release"].includes(String(action))) {
+    if (["prepare", "start", "credential", "credential-input", "anchor", "escrow-deploy", "escrow-fund", "attest", "release"].includes(String(action))) {
       const missing = missingRequirements(role);
       if (missing.length > 0) {
         throw new demo.DemoError(`La demo no está configurada para el rol ${role}. El equipo debe revisar: ${missing.join(", ")}.`, 503);
@@ -146,6 +148,8 @@ export async function POST(request: Request) {
         return Response.json({ lotId: demo.newDemoLotId(), ...(await demo.assess()) });
       case "credential":
         return Response.json(await demo.credential(body.lotId, body.risks, role, user));
+      case "credential-input":
+        return Response.json(await demo.credentialInput(body.lotId, body.risks, role, user));
       case "anchor":
         return Response.json(await demo.anchor(body.lotId, body.risks, role, user));
       case "escrow-deploy":
