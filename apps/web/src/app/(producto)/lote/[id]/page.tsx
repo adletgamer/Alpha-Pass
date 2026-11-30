@@ -21,6 +21,7 @@ const EXPLORER = "https://stellar.expert/explorer/testnet";
 function VerifyEvidence({ reference }: { reference: EvidenceReference }) {
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string }>();
+  const [fileName, setFileName] = useState<string>();
 
   async function checkFile(file: File) {
     setChecking(true);
@@ -58,12 +59,19 @@ function VerifyEvidence({ reference }: { reference: EvidenceReference }) {
         <dd>{reference.root}</dd>
       </dl>
       <label className={styles.upload}>
-        Seleccionar expediente JSON
-        <input type="file" accept=".json,application/json" aria-describedby="detalle-verificacion" disabled={checking} onChange={(event) => {
+        <span>Expediente del lote (JSON)</span>
+        <input className={styles.fileInput} type="file" accept=".json,application/json" aria-describedby="detalle-verificacion" disabled={checking} onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
-          if (file) void checkFile(file);
+          if (file) {
+            setFileName(file.name);
+            void checkFile(file);
+          }
         }} />
+        <span className={styles.fileRow}>
+          <span className={styles.fileButton} aria-hidden="true">{fileName ? "Elegir otro archivo" : "Elegir archivo"}</span>
+          <span className={styles.fileName}>{fileName ?? "Ningún archivo elegido"}</span>
+        </span>
       </label>
       <div role="status" aria-live="polite">
         {checking && <p className="muted">Calculando la raíz del expediente…</p>}
@@ -96,7 +104,7 @@ function TestnetPassport({ id }: { id: string }) {
       {lot ? (
         <>
           <PassportStats parcels={lot.parcels} bags={lot.bags} attested={lot.attestations.length} />
-          <p className="product-subtitle">Anclado el {dateFormat.format(lot.createdAt * 1000)} · Cooperativa <span className="mono">{lot.cooperative.slice(0, 6)}…{lot.cooperative.slice(-4)}</span></p>
+          <p className="product-subtitle">Anclado el {dateFormat.format(lot.createdAt * 1000)} · Cooperativa <span className="mono nowrap">{lot.cooperative.slice(0, 6)}…{lot.cooperative.slice(-4)}</span></p>
           <div className={styles.grid}>
             <VerifyEvidence reference={{ lotId: id, root: lot.passportRoot, parcels: lot.parcels, source: { type: "stellar-testnet", contractId: lot.contractId } }} />
             <Milestones attestations={lot.attestations.map((proof) => ({ ...proof, date: new Date(proof.timestamp * 1000) }))} />

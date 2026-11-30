@@ -259,7 +259,7 @@ export default function DemoPage() {
   return (
     <main className="container product-shell">
       <ProductHero
-        label="Demo guiada · Stellar Testnet"
+        label="Demo guiada"
         title="Una operación completa con una sola wallet"
         description="Elige tu rol y firma solo lo que le toca. Alpha Pass firma las demás partes con cuentas de prueba propias, en la misma red y con las mismas reglas."
       />
@@ -349,7 +349,7 @@ export default function DemoPage() {
           {msg && <p className={msg.kind === "error" ? "error" : "product-subtitle"} role={msg.kind === "error" ? "alert" : "status"}>{msg.text}</p>}
 
           {address && (ready || started) && (
-            <div className="product-inline-actions">
+            <div className={`product-inline-actions ${styles.actions}`}>
               {current && (
                 <button className="btn" type="button" disabled={busy !== null || !demoAvailable || Boolean(credentialBlocked)} onClick={advance}>
                   {busy ? "Procesando en Stellar Testnet…" : current.actor === role ? `Firmar: ${current.label.toLowerCase()}` : `Continuar: ${current.label.toLowerCase()}`}

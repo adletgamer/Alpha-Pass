@@ -1,0 +1,84 @@
+/* Microanimación de entrada de la home (ver components/home/EntranceIntro.tsx).
+   Línea de tiempo: trazo 0–650 ms · relleno y punto 550–950 ms · nombre 780 ms ·
+   cortina 1150–1700 ms · héroe escalonado desde 1250 ms. */
+
+:root { --intro-base: 1250ms; --intro-step: 90ms; }
+html[data-intro="seen"] { --intro-base: 60ms; --intro-step: 60ms; }
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 42%, #1c4734 0%, transparent 62%),
+    #0d251b;
+  pointer-events: none;
+  clip-path: inset(0 0 0 0);
+  animation: intro-curtain 560ms cubic-bezier(0.76, 0, 0.24, 1) 1150ms forwards;
+}
+html[data-intro="seen"] .intro { display: none; }
+
+.intro-stack {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  animation: intro-stack-out 420ms cubic-bezier(0.5, 0, 0.75, 0) 1080ms forwards;
+}
+
+.intro-mark { width: clamp(96px, 22vw, 132px); height: auto; overflow: visible; }
+
+.intro-a, .intro-swoosh {
+  fill: transparent;
+  stroke: #f3ede2;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation:
+    intro-draw 650ms cubic-bezier(0.65, 0, 0.35, 1) forwards,
+    intro-fill 320ms ease-out 560ms forwards;
+}
+.intro-swoosh { animation-delay: 140ms, 640ms; }
+
+.intro-dot {
+  fill: #b23a2e;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  animation: intro-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 760ms forwards;
+}
+
+.intro-word, .intro-tag {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: intro-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) 780ms forwards;
+}
+.intro-word { color: #f3ede2; font-weight: 800; font-size: clamp(1.4rem, 5vw, 1.9rem); letter-spacing: -0.035em; }
+.intro-tag { color: #c6d7cc; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; animation-delay: 880ms; }
+
+/* El héroe entra escalonado cuando se abre la cortina (o casi al instante si ya se vio). */
+.home .home-nav { animation: intro-drop 520ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--intro-base) both; }
+.home .hero-content > * { animation: intro-rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.home .hero-content > :nth-child(1) { animation-delay: calc(var(--intro-base) + var(--intro-step) * 0); }
+.home .hero-content > :nth-child(2) { animation-delay: calc(var(--intro-base) + var(--intro-step) * 1); }
+.home .hero-content > :nth-child(3) { animation-delay: calc(var(--intro-base) + var(--intro-step) * 3); }
+.home .hero-content > :nth-child(4) { animation-delay: calc(var(--intro-base) + var(--intro-step) * 4); }
+.home .hero-content > :nth-child(5) { animation-delay: calc(var(--intro-base) + var(--intro-step) * 5); }
+.home .hero-content > :nth-child(n + 6) { animation-delay: calc(var(--intro-base) + var(--intro-step) * 6); }
+.home .hero-title span { display: inline-block; animation: intro-rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--intro-base) + var(--intro-step) * 2); }
+
+@keyframes intro-draw { to { stroke-dashoffset: 0; } }
+@keyframes intro-fill { to { fill: #f3ede2; stroke-width: 0; } }
+@keyframes intro-pop { to { transform: scale(1); } }
+@keyframes intro-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes intro-drop { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes intro-stack-out { to { opacity: 0; transform: translateY(-18px) scale(0.96); } }
+@keyframes intro-curtain { to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro { display: none; }
+  .home .home-nav, .home .hero-content > *, .home .hero-title span { animation: none; }
+}

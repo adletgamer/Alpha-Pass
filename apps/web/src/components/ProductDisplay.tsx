@@ -13,7 +13,7 @@ export function ProductHero({ label, title, description, example = false, identi
       <div className="product-hero-content">
         <div className="product-hero-meta">
           <span>{label}</span>
-          <span className="product-network">{example ? "Datos ilustrativos" : "Stellar Testnet"}</span>
+          {example && <span className="product-network">Datos ilustrativos</span>}
         </div>
         <h1 className={identifier ? "mono" : undefined}>{title}</h1>
         {description && <p>{description}</p>}

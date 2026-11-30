@@ -32,8 +32,15 @@
 .timeline li:last-child { padding-bottom: 0; border-bottom: 0; }
 .timeline small { grid-column: 1 / -1; color: var(--ap-ink-muted); overflow-wrap: anywhere; }
 
-.upload input { display: block; width: 100%; min-height: 44px; padding: 6px; font: inherit; }
-.upload input::file-selector-button { border: 1px solid var(--ap-green-800); border-radius: 6px; padding: 6px 10px; color: var(--ap-green-900); background: var(--ap-green-100); cursor: pointer; font: inherit; }
+/* Selector de archivo propio: el control nativo queda accesible pero invisible. */
+.upload { position: relative; cursor: pointer; }
+.fileInput { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.fileRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.fileButton { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--ap-green-800); border-radius: 10px; color: var(--ap-green-900); background: var(--ap-green-100); font-weight: 700; }
+.upload:hover .fileButton { background: var(--ap-green-800); color: var(--ap-white); }
+.upload:has(.fileInput:focus-visible) .fileButton { outline: 3px solid var(--ap-cherry-600); outline-offset: 2px; }
+.upload:has(.fileInput:disabled) { cursor: progress; opacity: 0.7; }
+.fileName { min-width: 0; color: var(--ap-ink-muted); font-weight: 500; font-size: 0.86rem; overflow-wrap: anywhere; }
 
 @media (max-width: 680px) {
   .shell { padding-inline: 16px; }

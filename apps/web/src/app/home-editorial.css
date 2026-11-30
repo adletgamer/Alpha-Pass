@@ -307,3 +307,12 @@
   .home .hero-stages { margin-top: 16px; }
   .home .hero-stage-text, .home .hero-scroll-cue { display: none; }
 }
+
+/* Títulos sin palabras huérfanas en cualquier ancho. */
+.home .hero-title, .home .section-title, .home .audience-title { text-wrap: balance; }
+
+/* Tablet: menos señales compitiendo en el héroe; quedan las etapas y la tarjeta del lote. */
+@media (min-width: 761px) and (max-width: 1060px) {
+  .home .hero-stage-text, .home .hero-scroll-cue { display: none; }
+  .home .hero-stages { max-width: 100%; }
+}

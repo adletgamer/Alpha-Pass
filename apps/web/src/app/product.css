@@ -1,7 +1,25 @@
 .site-network { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; background: var(--ap-green-900); color: #d9e8da; padding: 6px 12px; font-size: .75rem; }
 .site-network strong { display: inline-flex; align-items: center; gap: 6px; color: var(--ap-parchment); }
 .site-network strong::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #b4d9a2; }
-header.site .inner { max-width: 1160px; }
+header.site { position: sticky; top: 0; z-index: 40; }
+header.site .inner { max-width: 1160px; flex-wrap: nowrap; }
+.site-logo { flex: none; text-decoration: none; }
+nav.site-nav { justify-content: flex-end; align-items: center; }
+nav.site-nav a { white-space: nowrap; }
+.site-nav-toggle { display: none; flex: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--ap-line); background: var(--ap-white); color: var(--ap-ink); align-items: center; justify-content: center; cursor: pointer; }
+.site-nav-toggle:focus-visible { outline: 3px solid var(--ap-cherry-600); outline-offset: 2px; }
+
+/* Con seis vistas, el menú pasa a desplegable antes de que se amontone. */
+@media (max-width: 1080px) {
+  header.site .inner { flex-wrap: wrap; }
+  .site-nav-toggle { display: inline-flex; }
+  nav.site-nav { display: none; order: 3; width: 100%; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px 0 4px; border-top: 1px solid var(--ap-line); }
+  nav.site-nav.is-open { display: flex; animation: site-nav-in 180ms ease-out; }
+  nav.site-nav a { padding: 12px 10px; font-size: 0.95rem; }
+  nav.site-nav > :not(a) { align-self: flex-start; margin-top: 6px; }
+}
+@keyframes site-nav-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { nav.site-nav.is-open { animation: none; } }
 nav.site-nav a:focus-visible { outline: 3px solid var(--ap-cherry-600); outline-offset: 2px; }
 
 .product-shell {
@@ -126,12 +144,17 @@ nav.site-nav a:focus-visible { outline: 3px solid var(--ap-cherry-600); outline-
   .testnet-layout { grid-template-columns: 1fr; gap: 16px; }
 }
 @media (max-width: 520px) {
-  header.site .inner { padding: 12px 16px; gap: 8px; }
-  nav.site-nav { gap: 2px; }
-  nav.site-nav a { padding: 8px 9px; font-size: .79rem; }
+  header.site .inner { padding: 10px 16px; gap: 8px; }
   .product-shell { padding-inline: 16px; }
   .product-shell .card { padding: 16px; }
   .product-metrics dt { font-size: .72rem; }
   .testnet-steps li { flex-direction: column; align-items: start; gap: 3px; font-size: .75rem; }
   .testnet-requirements .btn { width: 100%; }
+}
+
+/* Tarjetas con llamado a la acción: en móvil el botón ocupa el ancho y queda alineado con el texto. */
+@media (max-width: 520px) {
+  .testnet-ready { flex-direction: column; align-items: stretch; }
+  .testnet-ready .btn { width: 100%; }
+  .product-inline-actions .btn { flex: 1 1 auto; }
 }
