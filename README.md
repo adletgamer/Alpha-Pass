@@ -77,7 +77,6 @@ Stellar Testnet · Soroban (Rust, soroban-sdk 29) · Trustless Work · ACTA · C
 - Emisión ACTA de punta a punta en el flujo compartido con la wallet vinculada a la clave del entorno. La evaluación Whisp y los pagos por Trustless Work v1 ya se probaron en Testnet.
 - Despliegue de `PremiumSplitter` en Testnet y cliente TypeScript generado. `LotPassport` ya está desplegado en Testnet (ID en `.env.example`).
 - Fee-bump y retiro SEP-24.
-- Ver el límite del MVP sobre la aprobación de hitos en [docs/FLUJO.md](docs/FLUJO.md#límite-honesto-del-mvp).
 
 ## Licencia
 
