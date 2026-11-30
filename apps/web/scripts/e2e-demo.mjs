@@ -42,9 +42,14 @@ async function run(role, acta) {
     }
   };
   await step("Preparar la wallet del usuario", async () => {
-    const r = await call({ action: "prepare", ...base });
-    await signed(kp, r);
-    return r.signer === "user" ? "1 firma" : "sin firmas";
+    let signatures = 0;
+    for (let i = 0; i < 3; i++) {
+      const r = await call({ action: "prepare", ...base });
+      if (r.signer !== "user") return `${signatures} firma(s)${r.sponsored ? " · cuenta patrocinada" : ""}`;
+      await signed(kp, r);
+      signatures++;
+    }
+    throw new Error("la preparación no terminó");
   });
   await step("Whisp (FAO)", async () => {
     const r = await call({ action: "start", ...base });
@@ -79,6 +84,14 @@ async function run(role, acta) {
     await step(`Atestar ${m}`, async () => (await signed(kp, await call({ action: "attest", ...base, lotId: state.lotId, milestone: m }))).hash);
     await step(`Liberar ${m}`, async () => (await call({ action: "release", ...base, lotId: state.lotId, contractId: state.contractId, milestone: m })).hash);
   }
+  await step("La wallet del usuario no gastó XLM", async () => {
+    const acc = await fetch(`https://horizon-testnet.stellar.org/accounts/${kp.publicKey()}`).then((x) => x.json());
+    const xlm = Number(acc.balances?.find((b) => b.asset_type === "native")?.balance ?? NaN);
+    const usdc = acc.balances?.find((b) => b.asset_code === "USDC")?.balance;
+    // El importador puede conservar el margen (< 1 XLM) que Alpha Pass envió para las comisiones del escrow.
+    if (status.sponsor && (role === "importador" ? xlm >= 1 : xlm !== 0)) throw new Error(`saldo XLM ${xlm}`);
+    return `XLM ${xlm} · USDC ${usdc ?? "sin trustline"}`;
+  });
   await step("Pasaporte público", async () => {
     const r = await fetch(`${BASE}/api/lote/${state.lotId}`).then((x) => x.json());
     if (r.attestations?.length !== 3) throw new Error(`atestaciones ${r.attestations?.length}`);

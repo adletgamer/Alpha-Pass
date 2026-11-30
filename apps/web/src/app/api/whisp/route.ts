@@ -1,6 +1,7 @@
 // Evaluación de riesgo de deforestación por parcela con la API de Whisp (FAO).
 // Documentación: https://whisp.openforis.org/api/openapi.json
 import { assertSameOrigin, errorResponse } from "@/lib/server/env";
+import { limited, tooMany } from "@/lib/server/rate-limit";
 import { assessWithWhisp, WhispError, type WhispParcel } from "@/lib/server/whisp-assess";
 import { authorizedOperation } from "@/lib/server/operations";
 import { readOperation, updateOperation } from "@/lib/server/operations-db";
@@ -10,6 +11,8 @@ import { SAMPLE_PARCELS } from "@/lib/sample-data";
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
+    // Cada evaluación consume la cuota de Whisp de Alpha Pass.
+    if (limited(request, "whisp", 20)) return tooMany();
     const body = (await request.json()) as { parcels: WhispParcel[]; lotId?: string };
     let parcels = body.parcels;
     const access = request.headers.get("x-operation-access");

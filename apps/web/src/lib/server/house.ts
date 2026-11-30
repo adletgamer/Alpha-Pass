@@ -132,6 +132,18 @@ async function submitClassicAs(kp: Keypair, build: (b: TransactionBuilder) => Tr
   return (await horizon.submitTransaction(tx)).hash;
 }
 
+/** El importador de la casa le entrega USDC de prueba a la wallet del usuario (sin DEX ni XLM del usuario). */
+export async function payUsdcFromHouse(destination: string, amount: number) {
+  await ensureHouseBuyerUsdc(amount + 150);
+  return submitClassicAs(houseKeypair("importador"), (b) => b.addOperation(Operation.payment({
+    destination, asset: usdc(), amount: amount.toFixed(7),
+  })));
+}
+
+export async function usdcBalanceOf(address: string) {
+  return usdcBalance(address).catch(() => 0);
+}
+
 /**
  * Deja al importador de la casa con al menos `amount` USDC de prueba.
  * Primero recupera lo que cobró la cooperativa de la casa en demos anteriores;

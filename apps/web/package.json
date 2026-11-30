@@ -32,5 +32,9 @@
     "@types/three": "^0.187.0",
     "typescript": "^5.9",
     "vitest": "^3"
+  },
+  "overrides": {
+    "axios": "^1.21.1",
+    "toml": "^5.0.1"
   }
 }

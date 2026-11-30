@@ -11,26 +11,18 @@
 //   submit         envía un XDR firmado por la wallet del usuario
 // Cuando el paso es del rol del usuario, la respuesta trae { signer: "user", unsignedXdr }.
 import { assertSameOrigin, errorResponse } from "@/lib/server/env";
+import { limited } from "@/lib/server/rate-limit";
 import { TW, TrustlessWorkError } from "@/lib/server/trustless-work";
 import { assertAddress, assertTestnet, buildGetUsdcTx, buildUsdcTrustlineTx, fundWithFriendbot, submitClassic, walletStatus } from "@/lib/server/testnet";
-import { houseConfigured, houseKeypair, submitSoroban } from "@/lib/server/house";
-import { actaIssuerConfigured } from "@/lib/server/acta-issuer";
+import { houseConfigured, houseKeypair, payUsdcFromHouse, submitSoroban, usdcBalanceOf } from "@/lib/server/house";
+import { buildSponsoredOnboarding, SponsorError, sponsorConfigured, sponsorKeypair, submitSponsored, submitSponsoredOnboarding } from "@/lib/server/sponsor";
+import { actaIssuerReady } from "@/lib/server/acta-issuer";
 import { WhispError } from "@/lib/server/whisp-assess";
 import { TESTNET_ESCROW_AMOUNT } from "@/lib/sample-data";
 import * as demo from "@/lib/server/demo";
 
 const ROLES = ["cooperativa", "importador", "verificador"] as const;
 
-// Límite por IP y acción: cada paso de la casa gasta comisiones y USDC de prueba.
-const hits = new Map<string, number[]>();
-function limited(request: Request, bucket: string, max: number) {
-  const ip = `${bucket}:${request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local"}`;
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > max;
-}
 
 function parseRole(role: unknown): demo.DemoRole {
   if (!ROLES.includes(role as demo.DemoRole)) throw new demo.DemoError("Rol inválido.");
@@ -75,11 +67,24 @@ export async function POST(request: Request) {
     if (action === "status") {
       const house = Object.fromEntries(ROLES.map((r) => [r, houseConfigured(r) ? houseKeypair(r).publicKey() : null]));
       const requirements = Object.fromEntries(ROLES.map((role) => [role, missingRequirements(role)]));
-      return Response.json({ house, acta: actaIssuerConfigured(), approver: process.env.ALPHA_APPROVER_PUBLIC?.trim() || null, requirements });
+      const acta = await actaIssuerReady();
+      return Response.json({
+        house, acta: acta.ok, actaReason: acta.reason ?? null, approver: process.env.ALPHA_APPROVER_PUBLIC?.trim() || null, requirements,
+        sponsor: sponsorConfigured() ? sponsorKeypair().publicKey() : null,
+      });
     }
 
     if (action === "submit") {
       if (typeof body.signedXdr !== "string") throw new demo.DemoError("Falta la transacción firmada.");
+      if (limited(request, "demo-submit", 80)) {
+        return Response.json({ code: "limit", message: "Demasiadas transacciones seguidas. Espera unos minutos." }, { status: 429 });
+      }
+      if (body.kind === "onboarding") return Response.json(await submitSponsoredOnboarding(body.signedXdr));
+      // Con patrocinador configurado, Alpha Pass paga la comisión (fee-bump) y la wallet no gasta XLM.
+      // El escrow va por la API de Trustless Work (no acepta fee-bump); su comisión ya la cubrió Alpha Pass en XLM.
+      if (sponsorConfigured() && (body.kind === "soroban" || body.kind === "classic")) {
+        return Response.json(await submitSponsored(body.signedXdr, body.kind));
+      }
       if (body.kind === "soroban") return Response.json({ hash: await submitSoroban(body.signedXdr) });
       if (body.kind === "escrow") {
         const sent = await TW.send(body.signedXdr);
@@ -105,6 +110,24 @@ export async function POST(request: Request) {
 
     switch (action) {
       case "prepare": {
+        if (sponsorConfigured()) {
+          // Cuenta con 0 XLM: Alpha Pass paga reservas y comisiones. Como máximo una firma.
+          const onboarding = await buildSponsoredOnboarding(user, { trustline: role !== "verificador" });
+          if (onboarding) {
+            return Response.json({
+              signer: "user", kind: "onboarding", unsignedXdr: onboarding.unsignedXdr,
+              note: onboarding.created
+                ? "Alpha Pass crea tu cuenta de Testnet sin XLM y paga sus reservas."
+                : "Alpha Pass habilita la recepción de USDC y paga la reserva.",
+            });
+          }
+          if (role === "importador") {
+            const balance = await usdcBalanceOf(user);
+            if (balance < TESTNET_ESCROW_AMOUNT) await payUsdcFromHouse(user, 200);
+          }
+          if (role === "verificador") await demo.prepareVerifier(user);
+          return Response.json({ signer: "house", ready: true, sponsored: true });
+        }
         await fundWithFriendbot(user);
         const status = await walletStatus(user);
         if (role === "cooperativa" && !status.hasUsdcTrustline) {
@@ -138,6 +161,7 @@ export async function POST(request: Request) {
     }
   } catch (err) {
     if (err instanceof demo.DemoError) return Response.json({ code: "demo", message: err.message }, { status: err.status });
+    if (err instanceof SponsorError) return Response.json({ code: "sponsor", message: err.message }, { status: err.status });
     if (err instanceof TrustlessWorkError) {
       const detail = (err.body as { message?: string } | null)?.message;
       return Response.json({ code: "trustless_work", message: detail ? `Trustless Work: ${detail}` : err.message }, { status: err.status });

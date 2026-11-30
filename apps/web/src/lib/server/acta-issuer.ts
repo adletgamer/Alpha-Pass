@@ -33,6 +33,36 @@ export function actaIssuerConfigured() {
   return Boolean(process.env.ALPHA_ACTA_ISSUER_SECRET?.trim() && process.env.ALPHA_ACTA_ISSUER_IDENTITY?.trim());
 }
 
+let readiness: { ok: boolean; reason?: string; at: number } | null = null;
+
+/**
+ * Comprueba que ACTA acepte a la emisora con la API key actual (prepara una emisión
+ * sin enviarla). Resultado en caché 10 minutos: ACTA limita las escrituras por minuto.
+ */
+export async function actaIssuerReady(): Promise<{ ok: boolean; reason?: string }> {
+  if (!actaIssuerConfigured()) return { ok: false, reason: "Falta la wallet emisora o su identidad." };
+  if (readiness && Date.now() - readiness.at < 10 * 60_000) return readiness;
+  try {
+    const issuer = issuerKeypair().publicKey();
+    const { url, key } = serverEnv.acta();
+    const res = await fetch(`${url}/contracts/vc/issue`, {
+      method: "POST",
+      headers: { "X-ACTA-Key": key, "Content-Type": "application/json" },
+      body: JSON.stringify({ owner: issuer, vcId: "alpha-pass-readiness", issuer, issuerDid: issuerDid(issuer), sourcePublicKey: issuer, vcData: "{}" }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    const text = await res.text();
+    readiness = res.status === 401
+      ? { ok: false, reason: "La API key de ACTA no es válida.", at: Date.now() }
+      : /must be the wallet address associated/i.test(text)
+        ? { ok: false, reason: "La API key de ACTA pertenece a otra wallet: hay que crearla con la wallet emisora.", at: Date.now() }
+        : { ok: true, at: Date.now() };
+  } catch {
+    return { ok: false, reason: "ACTA no respondió." };
+  }
+  return readiness;
+}
+
 function issuerDid(controller: string): string {
   const raw = process.env.ALPHA_ACTA_ISSUER_IDENTITY?.trim().replace(/^'|'$/g, "");
   if (!raw) throw new ActaIssuerError("La identidad ACTA de la emisora no está registrada. Ejecuta npm run demo:setup.");

@@ -109,3 +109,120 @@
 @media (min-width: 521px) and (max-width: 860px) {
   .actions { margin: 0 -24px -24px; padding-inline: 24px; }
 }
+
+/* ---------- Pasaporte del lote (gamificación) ---------- */
+.passport {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  padding: clamp(18px, 3vw, 28px);
+  border-radius: var(--ap-radius-lg);
+  color: var(--ap-green-900);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 27px, rgb(31 77 58 / 6%) 27px 28px),
+    var(--ap-parchment);
+  border: 1px solid #d8c9af;
+  box-shadow: inset 0 0 0 6px var(--ap-parchment), inset 0 0 0 7px #d8c9af;
+}
+.passportHead { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.passportHead h2 { font-size: clamp(1.25rem, 2.4vw, 1.6rem); font-weight: 800; letter-spacing: -0.03em; }
+.passportId { margin: 4px 0 0; font: 500 0.86rem var(--ap-font-mono); color: var(--ap-ink-muted); overflow-wrap: anywhere; }
+.passportCount { margin: 0; font-size: 0.9rem; color: var(--ap-ink-muted); }
+.passportCount strong { font-size: 2rem; font-weight: 800; color: var(--ap-cherry-700); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+
+.stampGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  /* 4 + 3 en pasaportes angostos; los siete en una fila cuando hay espacio. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 8px;
+}
+.passport { container-type: inline-size; }
+@container (min-width: 660px) {
+  .stampGrid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+@container (max-width: 380px) {
+  .stampEmpty, .stampInk { width: 60px; height: 60px; }
+  .stampDetail { font-size: 0.68rem; }
+}
+.stampSlot { display: grid; justify-items: center; align-content: start; gap: 4px; text-align: center; min-width: 0; }
+.stampEmpty {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 2px dashed #c9b897;
+  background: rgb(255 255 255 / 35%);
+}
+.stampSlot[data-current="true"] .stampEmpty { border-color: var(--ap-green-600); border-style: solid; box-shadow: 0 0 0 6px rgb(46 107 82 / 12%); }
+.stampSlot[data-skipped="true"] .stampEmpty { border-style: dotted; opacity: 0.6; }
+.stampInk {
+  width: 84px;
+  height: 84px;
+  stroke: var(--ap-cherry-600);
+  fill: var(--ap-cherry-600);
+  opacity: 0.9;
+  mix-blend-mode: multiply;
+  transform: rotate(var(--tilt));
+  animation: stamp-land 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.stampArc { font: 800 8.5px var(--ap-font-sans); letter-spacing: 1.4px; stroke: none; }
+.stampLabel { font-weight: 800; font-size: 0.88rem; }
+.stampDetail { font-size: 0.74rem; color: var(--ap-ink-muted); line-height: 1.3; }
+@keyframes stamp-land {
+  0% { opacity: 0; transform: rotate(var(--tilt)) scale(1.6); }
+  60% { opacity: 0.95; transform: rotate(var(--tilt)) scale(0.94); }
+  100% { opacity: 0.9; transform: rotate(var(--tilt)) scale(1); }
+}
+
+.ledger { display: grid; gap: 8px; }
+.ledgerHead { display: flex; justify-content: space-between; gap: 12px; margin: 0; font-size: 0.86rem; }
+.ledgerHead strong { font-variant-numeric: tabular-nums; }
+.ledgerBar { display: flex; gap: 4px; }
+.ledgerBar > span { position: relative; display: block; min-width: 0; height: 34px; border-radius: 8px; overflow: hidden; background: rgb(31 77 58 / 10%); }
+.ledgerBar i { position: absolute; inset: 0; background: var(--ap-green-800); transform-origin: left; transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.ledgerBar em { position: relative; z-index: 1; display: block; padding: 8px 10px; font: 700 0.74rem var(--ap-font-sans); font-style: normal; color: var(--ap-green-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 300ms ease; }
+.ledgerBar > span[data-full="true"] em { color: var(--ap-parchment); }
+
+/* Logros: lo que la persona hizo, en números reales de la operación. */
+.feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; margin: 0; }
+.feats > div { padding: 12px 14px; border-radius: var(--ap-radius-md); background: var(--ap-paper); border: 1px solid var(--ap-line); }
+.feats dt { font-size: 0.78rem; color: var(--ap-ink-muted); }
+.feats dd { margin: 2px 0 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--ap-green-900); }
+.feats dd small { font-size: 0.74rem; font-weight: 600; color: var(--ap-ink-muted); letter-spacing: 0; }
+.featHighlight { background: var(--ap-green-100) !important; border-color: #bed1bf !important; }
+
+.sealed { display: grid; gap: 12px; padding: 18px; border-radius: var(--ap-radius-md); color: var(--ap-parchment); background: var(--ap-green-900); }
+.sealed h3 { font-size: 1.2rem; color: var(--ap-parchment); }
+.sealed p { margin: 0; color: #d9e8da; font-size: 0.92rem; }
+.sealed :global(.btn) { background: var(--ap-parchment); color: var(--ap-green-900); border-color: var(--ap-parchment); }
+.sealed :global(.btn-ghost) { background: transparent; color: var(--ap-parchment); border-color: #6d8e76; }
+
+.techLog > summary { cursor: pointer; font-weight: 800; color: var(--ap-green-900); padding: 6px 0; }
+.techLog[open] > summary { margin-bottom: 10px; }
+
+/* ---------- Retiro SEP-24 ---------- */
+.cashout { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--ap-line); border-radius: var(--ap-radius-md); background: var(--ap-white); }
+.cashout h3 { font-size: 1.15rem; }
+.cashout p { margin: 6px 0 0; color: var(--ap-ink-muted); font-size: 0.9rem; }
+.cashoutSteps { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 0.9rem; }
+.cashoutSteps li[data-done="true"] { color: var(--ap-green-800); font-weight: 700; }
+.cashoutSteps li[data-done="true"]::marker { content: "✓  "; }
+.cashoutStatus { color: var(--ap-green-900) !important; font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stampInk { animation: none; }
+  .ledgerBar i { transition: none; }
+}
+@media (max-width: 520px) {
+  .stampEmpty, .stampInk { width: 66px; height: 66px; }
+  .ledgerBar em { font-size: 0.66rem; padding: 9px 6px; }
+}
+@container (max-width: 420px) {
+  .stampLabel { font-size: 0.78rem; letter-spacing: -0.01em; }
+}
+@media (max-width: 520px) {
+  .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .featHighlight { grid-column: 1 / -1; order: -1; }
+}

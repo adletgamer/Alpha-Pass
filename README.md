@@ -72,11 +72,18 @@ Para validar el flujo en Stellar Testnet, completa las variables de `.env.local`
 
 Stellar Testnet · Soroban (Rust, soroban-sdk 29) · Trustless Work · ACTA · Circle USDC y EURC · Whisp (FAO) · Stellar Wallets Kit · Anchor Platform (SEP-24) · Next.js 16 · TypeScript · Vitest.
 
+## Sin XLM y con retiro a moneda local
+
+- **Cuentas sin XLM (reservas patrocinadas, CAP-33):** en la demo guiada, Alpha Pass crea la cuenta de la persona con 0 XLM y le abre la trustline de USDC; la persona firma una sola vez.
+- **Fee-bump (CAP-15):** cada transacción que firma la wallet en LotPassport, o un pago de USDC, la paga Alpha Pass. El patrocinador solo paga una lista cerrada de operaciones (`src/lib/server/sponsor.ts`). En Testnet, la cooperativa y el verificador completaron la operación con **0 XLM**.
+- **Retiro SEP-24:** la cooperativa inicia sesión en el anchor con SEP-10, completa su formulario y envía el USDC con el memo indicado. Probado contra `testanchor.stellar.org` (SEP-10, JWT y retiro interactivo).
+
 ## Lo que todavía no está
 
-- Emisión ACTA de punta a punta en el flujo compartido con la wallet vinculada a la clave del entorno. La evaluación Whisp y los pagos por Trustless Work v1 ya se probaron en Testnet.
+- Emisión ACTA con la API key de la wallet emisora (`ALPHA_ACTA_ISSUER_SECRET`): falta crear esa key en dapp.acta.build. El servidor ya emite y verifica.
 - Despliegue de `PremiumSplitter` en Testnet y cliente TypeScript generado. `LotPassport` ya está desplegado en Testnet (ID en `.env.example`).
-- Fee-bump y retiro SEP-24.
+- Trustless Work no acepta fee-bump en su API de envío; para el escrow del importador, Alpha Pass cubre la comisión enviando el XLM justo antes de firmar.
+- Retiro SEP-24 completo con liquidación: el anchor de prueba acepta hasta 10 USDC y pide completar su formulario a mano.
 
 ## Licencia
 
