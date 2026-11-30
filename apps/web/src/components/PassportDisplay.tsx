@@ -34,7 +34,16 @@ export function Milestones({ attestations, released }: {
             <li key={milestone}>
               <strong>{MILESTONE_LABEL[milestone]}</strong>
               <span className={`pill ${proof ? "pill-ok" : "pill-wait"}`}>{proof ? "Atestado" : "Pendiente"}</span>
-              {proof && <small>{dateFormat.format(proof.date)} · <span className="mono">{proof.issuer}</span></small>}
+              {proof && (
+                <small>
+                  {dateFormat.format(proof.date)} · Verificador{" "}
+                  {/^G[A-Z2-7]{55}$/.test(proof.issuer) ? (
+                    <a className="mono nowrap" href={`https://stellar.expert/explorer/testnet/account/${proof.issuer}`} target="_blank" rel="noreferrer" title={proof.issuer}>
+                      {proof.issuer.slice(0, 6)}…{proof.issuer.slice(-4)}
+                    </a>
+                  ) : <span className="mono">{proof.issuer}</span>}
+                </small>
+              )}
               {released?.[milestone] && <small>Pago liberado · Ejemplo</small>}
             </li>
           );

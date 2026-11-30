@@ -4,8 +4,10 @@ import Image from "next/image";
 import { PUBLIC_TESTNET_LOT_PATH } from "@/lib/sample-data";
 import "@/app/home.css";
 import "@/app/home-editorial.css";
+import "@/app/home-intro.css";
 import { homeCopy, type HomeLocale } from "./home-copy";
 import { HomeNav } from "@/components/home/HomeNav";
+import { EntranceIntro } from "@/components/home/EntranceIntro";
 import { HeroScene } from "@/components/home/HeroScene";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { ProductExplorer } from "@/components/home/ProductExplorer";
@@ -17,6 +19,7 @@ export function HomePage({ locale }: { locale: HomeLocale }) {
   const copy = homeCopy[locale];
   return (
     <div className="home" lang={locale}>
+      <EntranceIntro locale={locale} />
       <a href="#contenido" className="skip-link">{copy.skip}</a>
       <HomeNav locale={locale} />
 
