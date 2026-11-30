@@ -5,6 +5,7 @@
 //   submit:   envía a Horizon ese XDR firmado por la wallet
 //   verifier: registra la wallet como verificadora de prueba en LotPassport
 import { assertSameOrigin, errorResponse } from "@/lib/server/env";
+import { limited } from "@/lib/server/rate-limit";
 import {
   assertAddress,
   assertTestnet,
@@ -16,16 +17,6 @@ import {
   walletStatus,
 } from "@/lib/server/testnet";
 
-// Límite simple por IP y acción (una red de evento puede compartir IP) para no gastar las comisiones de la cuenta administradora.
-const hits = new Map<string, number[]>();
-function limited(request: Request, bucket: string, max: number) {
-  const ip = `${bucket}:${request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local"}`;
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > max;
-}
 
 export async function POST(request: Request) {
   try {

@@ -25,11 +25,17 @@ import {
   type HouseRole,
 } from "./house";
 import { registerTestVerifier } from "./testnet";
+import { coverFeeWithXlm, sponsorConfigured } from "./sponsor";
+
+/** Con patrocinador, Alpha Pass cubre en XLM la comisión del escrow del importador (ver coverFeeWithXlm). */
+async function coverEscrowFee(user: string, unsignedXdr: string) {
+  return sponsorConfigured() ? coverFeeWithXlm(user, unsignedXdr) : 0;
+}
 
 export type DemoRole = HouseRole;
 export type Risks = Record<string, "sin_riesgo" | "alerta">;
 export type DemoResult =
-  | { signer: "user"; unsignedXdr: string; kind: "soroban" | "escrow" | "classic" }
+  | { signer: "user"; unsignedXdr: string; kind: "soroban" | "escrow" | "classic"; sponsoredFee?: number }
   | { signer: "house"; hash?: string; contractId?: string; [k: string]: unknown };
 
 export class DemoError extends Error {
@@ -124,7 +130,7 @@ export async function escrowDeploy(lotId: unknown, role: DemoRole, user: string)
   const unsigned = await TW.deploy(buildEscrowDeploy({
     signer: buyer, lotId, asset: "USDC", amount: TESTNET_ESCROW_AMOUNT, receiver, issuer: usdcIssuer(), roles: serverEnv.roles(),
   }));
-  if (role === "importador") return { signer: "user", kind: "escrow", unsignedXdr: unsigned.unsignedXdr };
+  if (role === "importador") return { signer: "user", kind: "escrow", unsignedXdr: unsigned.unsignedXdr, sponsoredFee: await coverEscrowFee(user, unsigned.unsignedXdr) };
   const sent = await TW.send(signWith(houseKeypair("importador"), unsigned.unsignedXdr));
   if (!sent.contractId) throw new DemoError("Trustless Work no devolvió el contrato del escrow.", 502);
   return { signer: "house", hash: sent.txHash, contractId: sent.contractId };
@@ -138,7 +144,7 @@ export async function escrowFund(lotId: unknown, contractId: unknown, role: Demo
   }
   if (role === "importador") {
     const unsigned = await TW.fund({ contractId, signer: user, amount: TESTNET_ESCROW_AMOUNT });
-    return { signer: "user", kind: "escrow", unsignedXdr: unsigned.unsignedXdr };
+    return { signer: "user", kind: "escrow", unsignedXdr: unsigned.unsignedXdr, sponsoredFee: await coverEscrowFee(user, unsigned.unsignedXdr) };
   }
   await ensureHouseBuyerUsdc(TESTNET_ESCROW_AMOUNT);
   const buyer = houseKeypair("importador");

@@ -88,6 +88,37 @@ ACTA solo acepta como emisor la wallet asociada a `ACTA_API_KEY`; el destinatari
 
 `node --dns-result-order=ipv4first scripts/e2e-demo.mjs http://localhost:3000` crea una wallet nueva por rol y recorre los 12 pasos firmando solo los de ese rol.
 
+## Cuentas sin XLM: reservas patrocinadas y fee-bump
+
+Con `ALPHA_FEE_SPONSOR_SECRET` configurada, la persona que prueba no necesita XLM:
+
+1. **Onboarding (CAP-33).** `prepare` devuelve una transacción cuya fuente es el patrocinador: `BeginSponsoringFutureReserves` → `CreateAccount` con 0 XLM → `ChangeTrust` USDC → `EndSponsoringFutureReserves`. La wallet firma una vez; el servidor comprueba que la transacción tenga exactamente esa forma, la firma como patrocinador y la envía.
+2. **Fee-bump (CAP-15).** `submit` envuelve en un `FeeBumpTransaction` cada transacción firmada por la wallet y la paga el patrocinador. Solo patrocina lo que pasa `assertSponsorable`:
+   - `create_lot` y `attest` en LotPassport;
+   - trustline y pagos de USDC de hasta 1000 unidades;
+   - un tope de 10 XLM de comisión por transacción.
+   Cualquier otra transacción responde 400.
+3. **Escrow del importador.** La API de envío de Trustless Work no acepta fee-bump, y Trustless Work solo indexa los escrows que pasan por ella. Para esas dos transacciones, `coverFeeWithXlm` envía a la cuenta el XLM de la comisión más 0,5 XLM, justo antes de la firma.
+
+Resultado en Testnet (e2e del 30-nov-2026, wallets nuevas sin XLM):
+
+| Rol | Firmas de la wallet | XLM de la persona al final |
+| --- | --- | --- |
+| Cooperativa | 2 (cuenta y `create_lot`) | 0, con 149,55 USDC cobrados |
+| Verificador | 4 (cuenta y tres `attest`) | 0 |
+| Importador | 3 (cuenta, deploy y fondeo) | 0,53, sobrante de lo que envió Alpha Pass |
+
+## Retiro SEP-24 de la cooperativa
+
+`/api/anchor` lee el `stellar.toml` de `ANCHOR_HOME_DOMAIN` (en Testnet, `testanchor.stellar.org`) y exige que el anchor opere el mismo USDC que el escrow.
+
+1. **Inicio de sesión (SEP-10).** El servidor pide el challenge y comprueba que lo firme el `SIGNING_KEY` del anchor, con secuencia 0 y solo operaciones `manageData`. La wallet lo firma y recibe el JWT, que queda en la memoria del navegador.
+2. **Retiro interactivo.** `withdraw` abre un retiro de USDC y devuelve la URL del formulario del anchor. El servidor comprueba que esa URL pertenezca al dominio del anchor. Los datos personales y bancarios van al anchor, no a Alpha Pass.
+3. **Envío.** Con el retiro en `pending_user_transfer_start`, `payment` arma el pago a `withdraw_anchor_account` con su memo. La wallet lo firma y Alpha Pass paga la comisión.
+4. **Liquidación.** Se consulta el estado hasta `completed`.
+
+El anchor de prueba acepta retiros de 1 a 10 USDC. `node --dns-result-order=ipv4first scripts/e2e-anchor.mjs http://localhost:3000` recorre SEP-10, JWT, retiro interactivo y estado (`incomplete`); el formulario del anchor lo completa una persona.
+
 ## Preparar una wallet para Stellar Testnet
 
 La página `/testnet` deja lista una wallet de Stellar en Testnet (Freighter, xBull, Lobstr, Albedo…):

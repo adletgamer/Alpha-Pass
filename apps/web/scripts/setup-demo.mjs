@@ -38,8 +38,8 @@ function saveEnv(name, value) {
   process.env[name] = value.replace(/^'|'$/g, "");
 }
 
-function houseAccount(name) {
-  const secretVar = `ALPHA_DEMO_${name}_SECRET`;
+function houseAccount(name, prefix = "ALPHA_DEMO_") {
+  const secretVar = `${prefix}${name}_SECRET`;
   let secret = process.env[secretVar]?.trim();
   if (!secret) {
     secret = Keypair.random().secret();
@@ -47,7 +47,7 @@ function houseAccount(name) {
     step(`${name}: cuenta nueva guardada en ${ENV_FILE}`);
   }
   const kp = Keypair.fromSecret(secret);
-  saveEnv(`ALPHA_DEMO_${name}_PUBLIC`, kp.publicKey());
+  saveEnv(`${prefix}${name}_PUBLIC`, kp.publicKey());
   return kp;
 }
 
@@ -156,8 +156,10 @@ async function actaIdentity() {
 const coop = houseAccount("COOP");
 const buyer = houseAccount("BUYER");
 const verifier = houseAccount("VERIFIER");
+// Patrocinador de comisiones y reservas (fee-bump y cuentas sin XLM).
+const sponsor = houseAccount("FEE_SPONSOR", "ALPHA_");
 
-for (const [kp, label] of [[coop, "Cooperativa"], [buyer, "Importador"], [verifier, "Verificador"]]) await friendbot(kp, label);
+for (const [kp, label] of [[coop, "Cooperativa"], [buyer, "Importador"], [verifier, "Verificador"], [sponsor, "Patrocinador"]]) await friendbot(kp, label);
 await trustline(coop, "Cooperativa");
 await trustline(buyer, "Importador");
 await topUpUsdc(buyer, "Importador");
@@ -168,4 +170,5 @@ console.log("\nCuentas de la casa (direcciones públicas):");
 console.log(`  Cooperativa  ${coop.publicKey()}`);
 console.log(`  Importador   ${buyer.publicKey()}`);
 console.log(`  Verificador  ${verifier.publicKey()}`);
-console.log("\nCopia las variables ALPHA_DEMO_* y ALPHA_ACTA_* de .env.local al entorno de Vercel (sin prefijo NEXT_PUBLIC_).");
+console.log(`  Patrocinador ${sponsor.publicKey()}`);
+console.log("\nCopia las variables ALPHA_DEMO_*, ALPHA_FEE_SPONSOR_* y ALPHA_ACTA_* de .env.local al entorno de Vercel (sin prefijo NEXT_PUBLIC_).");

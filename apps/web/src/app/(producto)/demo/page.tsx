@@ -13,6 +13,8 @@ import { milestoneAmount } from "@/lib/release-gate";
 import { useTestnetWallet } from "@/components/TestnetWallet";
 import { ProductHero } from "@/components/ProductDisplay";
 import styles from "./demo.module.css";
+import { StampPassport, type Stamp } from "./StampPassport";
+import { AnchorWithdraw } from "./AnchorWithdraw";
 
 type Role = "cooperativa" | "importador" | "verificador";
 type Risks = Record<string, "sin_riesgo" | "alerta">;
@@ -22,6 +24,8 @@ type DemoStatus = {
   acta: boolean;
   approver: string | null;
   requirements: Record<Role, string[]>;
+  sponsor?: string | null;
+  actaReason?: string | null;
 };
 
 const ROLE_LABEL: Record<Role, string> = { cooperativa: "Cooperativa", importador: "Importador", verificador: "Verificador" };
@@ -40,6 +44,13 @@ interface DemoState {
   risks?: Risks;
   source?: string;
   contractId?: string;
+  /** Momento en que empezó la operación (para el tiempo total). */
+  startedAt?: number;
+  finishedAt?: number;
+  /** Firmas hechas con la wallet del usuario y comisiones que pagó Alpha Pass (stroops). */
+  signatures?: number;
+  sponsoredFee?: number;
+  sponsoredTx?: number;
   done: Record<string, { hash?: string; note?: string; skipped?: boolean; rejected?: boolean }>;
 }
 
@@ -81,7 +92,7 @@ async function callDemo<T>(body: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
-type StepResult = { signer: "user"; unsignedXdr: string; kind: string } | { signer: "house"; hash?: string; contractId?: string; [k: string]: unknown };
+type StepResult = { signer: "user"; unsignedXdr: string; kind: string; sponsoredFee?: number } | { signer: "house"; hash?: string; contractId?: string; [k: string]: unknown };
 
 export default function DemoPage() {
   const { address, connect, connecting, error: walletError } = useTestnetWallet();
@@ -134,7 +145,7 @@ export default function DemoPage() {
   async function signAndSubmit(result: Extract<StepResult, { signer: "user" }>) {
     const { signXdr } = await import("@/lib/wallet");
     const signedXdr = await signXdr(result.unsignedXdr, { expectedAddress: address! });
-    return callDemo<{ hash: string; contractId?: string }>({ action: "submit", kind: result.kind, signedXdr });
+    return callDemo<{ hash: string; contractId?: string; sponsoredFee?: number }>({ action: "submit", kind: result.kind, signedXdr });
   }
 
   async function prepare() {
@@ -142,8 +153,10 @@ export default function DemoPage() {
     setBusy("prepare");
     setMsg(null);
     try {
-      const result = await callDemo<StepResult & { note?: string }>({ action: "prepare", role, address });
-      if (result.signer === "user") {
+      // Puede tomar dos rondas: crear la cuenta patrocinada y luego recibir USDC o permisos.
+      for (let round = 0; round < 3; round++) {
+        const result = await callDemo<StepResult & { note?: string }>({ action: "prepare", role, address });
+        if (result.signer !== "user") break;
         setMsg({ kind: "ok", text: `${result.note ?? "Firma la preparación de tu cuenta."} Revisa tu wallet.` });
         await signAndSubmit(result);
       }
@@ -166,7 +179,7 @@ export default function DemoPage() {
         const r = await callDemo<{ lotId: string; risks: Risks; source: string }>({ action: "start", ...base });
         const alerts = Object.values(r.risks).filter((v) => v === "alerta").length;
         const note = `${5 - alerts} parcelas aptas, ${alerts} con alerta${r.source === "grabada" ? " (Whisp no respondió: respuesta grabada)" : ""}.`;
-        return { ...current, lotId: r.lotId, risks: r.risks, source: r.source, done: { ...current.done, start: { note } } };
+        return { ...current, startedAt: Date.now(), lotId: r.lotId, risks: r.risks, source: r.source, done: { ...current.done, start: { note } } };
       }
       case "credential":
         result = await callDemo({ action: "credential", ...base, lotId: current.lotId, risks: current.risks });
@@ -195,17 +208,24 @@ export default function DemoPage() {
     }
     let hash: string | undefined;
     let contractId = current.contractId;
+    let tally = {};
     if (result.signer === "user") {
       setMsg({ kind: "ok", text: "Firma la transacción en tu wallet." });
       const sent = await signAndSubmit(result);
       hash = sent.hash;
       contractId = sent.contractId ?? contractId;
+      tally = {
+        signatures: (current.signatures ?? 0) + 1,
+        sponsoredFee: (current.sponsoredFee ?? 0) + (sent.sponsoredFee ?? result.sponsoredFee ?? 0),
+        sponsoredTx: (current.sponsoredTx ?? 0) + (sent.sponsoredFee || result.sponsoredFee ? 1 : 0),
+      };
     } else {
       hash = result.hash;
       contractId = (result.contractId as string | undefined) ?? contractId;
     }
     const note = step.key === "credential" ? `Credencial ${String((result as { vcId?: string }).vcId ?? "")} · estado ${String((result as { status?: string }).status ?? "emitida")}` : undefined;
-    return { ...current, contractId, done: { ...current.done, [step.key]: { hash, note } } };
+    const finishedAt = step.key === "release-llegada" ? Date.now() : current.finishedAt;
+    return { ...current, ...tally, contractId, finishedAt, done: { ...current.done, [step.key]: { hash, note } } };
   }
 
   /** Corre el paso actual y sigue solo con los pasos que no firma el usuario. */
@@ -252,6 +272,21 @@ export default function DemoPage() {
   }
 
   const current = finished ? null : STEPS[nextIndex];
+  const eligible = state.risks ? Object.values(state.risks).filter((r) => r === "sin_riesgo").length : 0;
+  const isDone = (key: string) => Boolean(state.done[key]);
+  const stampDefs: Omit<Stamp, "done" | "current">[] = [
+    { key: "start", label: "Origen", detail: `${eligible} de 5 parcelas aptas` },
+    { key: "credential", label: "Credencial", detail: "Emitida en ACTA", skipped: Boolean(state.done.credential?.skipped) },
+    { key: "anchor", label: "Pasaporte", detail: "Anclado en Stellar" },
+    { key: "escrow-fund", label: "Garantía", detail: `${TESTNET_ESCROW_AMOUNT} USDC en escrow` },
+    ...MILESTONES.map((m) => ({ key: `release-${m}`, label: MILESTONE_LABEL[m], detail: `${milestoneAmount(TESTNET_ESCROW_AMOUNT, m)} USDC liberados` })),
+  ];
+  const stampKeyOfStep = (key: string) => key === "escrow-deploy" ? "escrow-fund" : key.startsWith("attest-") ? key.replace("attest-", "release-") : key === "gate" ? "release-acopio" : key;
+  const stamps: Stamp[] = stampDefs.map((d) => ({ ...d, done: isDone(d.key), current: Boolean(current && stampKeyOfStep(current.key) === d.key) }));
+  const released = MILESTONES.filter((m) => isDone(`release-${m}`)).reduce((sum, m) => sum + milestoneAmount(TESTNET_ESCROW_AMOUNT, m), 0);
+  const elapsed = state.startedAt ? Math.max(0, ((state.finishedAt ?? Date.now()) - state.startedAt) / 1000) : 0;
+  const elapsedText = elapsed >= 60 ? `${Math.floor(elapsed / 60)} min ${Math.round(elapsed % 60)} s` : `${Math.round(elapsed)} s`;
+  const sponsoredXlm = (state.sponsoredFee ?? 0) / 1e7;
   const credentialBlocked = current?.key === "credential" && status && !status.acta;
   const missingRequirements = status?.requirements?.[role] ?? [];
   const demoAvailable = Boolean(status && !statusLoading && !statusError && missingRequirements.length === 0);
@@ -303,6 +338,19 @@ export default function DemoPage() {
             {status && <p className={styles.optionalStatus}>ACTA: {status.acta ? "disponible" : "opcional, no configurada"}.</p>}
           </section>
 
+          <StampPassport lotId={state.lotId} stamps={stamps} released={released} total={TESTNET_ESCROW_AMOUNT} />
+
+          {started && (
+            <dl className={styles.feats} aria-label="Tu operación en números">
+              <div><dt>Firmas con tu wallet</dt><dd>{state.signatures ?? 0}</dd></div>
+              <div className={status?.sponsor ? styles.featHighlight : undefined}>
+                <dt>XLM que gastaste</dt>
+                <dd>0 <small>{state.sponsoredTx ? `Alpha Pass pagó ${state.sponsoredTx} comisiones (${sponsoredXlm.toFixed(2)} XLM)` : "comisiones patrocinadas"}</small></dd>
+              </div>
+              <div><dt>{finished ? "Tiempo total" : "Tiempo en curso"}</dt><dd>{elapsedText}</dd></div>
+            </dl>
+          )}
+
           {!address ? (
             <>
               <p className="product-subtitle">Conecta Freighter, xBull, Albedo u otra wallet de Stellar en Testnet. Solo necesitas una.</p>
@@ -312,15 +360,16 @@ export default function DemoPage() {
           ) : !ready && !started ? (
             <>
               <p className="product-subtitle">
-                Alpha Pass pide XLM a Friendbot para tu cuenta
-                {role === "cooperativa" ? " y te pide una firma para habilitar la recepción de USDC." :
-                  role === "importador" ? " y te pide una firma para cambiar XLM de prueba por 200 USDC de prueba." :
-                    " y la registra como verificadora de los tres hitos. No necesitas firmar nada más."}
+                {status?.sponsor
+                  ? <>Tu wallet no necesita XLM: Alpha Pass crea tu cuenta de Testnet, paga sus reservas y todas las comisiones. Firmas una vez para aceptar la cuenta{role === "cooperativa" ? " y la recepción de USDC" : role === "importador" ? " y recibes 200 USDC de prueba para el escrow" : "; después te registra como verificadora de los tres hitos"}.</>
+                  : <>Alpha Pass pide XLM a Friendbot para tu cuenta{role === "cooperativa" ? " y te pide una firma para habilitar la recepción de USDC." : role === "importador" ? " y te pide una firma para cambiar XLM de prueba por 200 USDC de prueba." : " y la registra como verificadora de los tres hitos."}</>}
               </p>
               <div><button className="btn" type="button" disabled={busy !== null || !demoAvailable} onClick={prepare}>{busy === "prepare" ? "Preparando…" : "Preparar mi wallet"}</button></div>
             </>
           ) : null}
 
+          <details className={styles.techLog} open={!finished && Boolean(address)}>
+            <summary>Detalle técnico: los 12 pasos en Stellar Testnet</summary>
           <ol className={styles.steps}>
             {STEPS.map((step, i) => {
               const done = state.done[step.key];
@@ -345,6 +394,7 @@ export default function DemoPage() {
               );
             })}
           </ol>
+          </details>
 
           {msg && <p className={msg.kind === "error" ? "error" : "product-subtitle"} role={msg.kind === "error" ? "alert" : "status"}>{msg.text}</p>}
 
@@ -364,11 +414,19 @@ export default function DemoPage() {
           )}
           {credentialBlocked && <p className="product-subtitle">La emisora ACTA no está configurada en este entorno. Puedes omitir la credencial y seguir con el resto del flujo.</p>}
           {finished && (
-            <p className="product-subtitle">
-              Los tres hitos se liberaron solo después de cada atestación en LotPassport.
-              {role === "cooperativa" ? " Revisa tu wallet: recibiste el pago menos la comisión del protocolo." : ""}
-            </p>
+            <div className={styles.sealed} role="status">
+              <h3>Operación sellada</h3>
+              <p>
+                Los tres pagos se liberaron solo después de cada atestación en LotPassport, en {elapsedText}.
+                {role === "cooperativa" ? " Los 149,55 USDC ya están en tu wallet." : role === "importador" ? " Pagaste contra prueba: ningún hito salió sin su sello." : " Sin tus tres firmas, el dinero no se habría movido."}
+              </p>
+              <div className="product-inline-actions">
+                {state.lotId && <Link className="btn" href={`/lote/${state.lotId}`}>Ver el pasaporte público</Link>}
+                <button className="btn btn-ghost" type="button" onClick={reset}>Probar con otro rol</button>
+              </div>
+            </div>
           )}
+          {finished && role === "cooperativa" && address && <AnchorWithdraw address={address} />}
         </section>
 
         <aside className="card" aria-labelledby="demo-reparto">
