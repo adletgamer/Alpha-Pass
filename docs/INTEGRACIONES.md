@@ -97,6 +97,23 @@ Ningún secreto pasa por el servidor. Con cualquier otra wallet, el paso se pued
 
 `node --dns-result-order=ipv4first scripts/e2e-demo.mjs http://localhost:3000` crea una wallet nueva por rol y recorre los 12 pasos firmando solo los de ese rol.
 
+## Entrar con correo: wallet embebida de Pollar
+
+Con `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY` configurada, `/demo` ofrece **Entrar con correo** como opción principal. Pollar (`@pollar/react` y `@pollar/core` 0.12) crea una cuenta clásica `G…` con login por correo (código OTP) o Google, sin extensión ni frase semilla. Freighter y las demás wallets del kit quedan como alternativa.
+
+- **`lib/pollar.ts`:** registra el cliente que crea `<PollarProvider>` y expone `pollarAddress`, `pollarSign` (`signTx` con `skipSponsorship: true`), `pollarSep10` (`stellar.sep10.sign`) y `pollarTrustline` (`setTrustline`).
+- **`lib/wallet.ts`:** elige el proveedor activo (`pollar` o `kit`). El resto de la app sigue usando `currentAddress` y `signXdr` y no cambia.
+- **`TestnetWallet`:** `connectEmail` abre el login de Pollar. `PollarBridge` adopta la dirección cuando la wallet queda `READY` en Stellar y rechaza las wallets con passkey (`C…`), que no firman transacciones clásicas.
+- **Comisiones:** Pollar firma sin su patrocinio, y el fee-bump de Alpha Pass paga las comisiones con su lista cerrada. La trustline de USDC la abre y la patrocina Pollar.
+
+**Configuración en dashboard.pollar.xyz (Test mode):**
+1. *Developers › API keys*: crear la publishable key `pub_testnet_…`.
+2. *Wallets › Settings › Signature confirmation*: modo automático o con ventana, para que no aparezca un modal en cada paso de la demo.
+3. *Wallets › Signing rules*: permitir el contrato LotPassport (`CDNM2H5X…CZ7BO`), para que Pollar firme `create_lot` y `attest`.
+4. Activos habilitados: el USDC de Circle de Testnet (`GBBD47IF…FLLFLA5`), con el patrocinio de trustlines activo (viene así por defecto).
+
+Para el rol importador, Pollar también tiene que aceptar las transacciones del escrow de Trustless Work. Cada escrow es un contrato nuevo, así que eso depende de cómo permita Pollar firmar contratos que no están en la lista.
+
 ## Cuentas sin XLM: reservas patrocinadas y fee-bump
 
 Con `ALPHA_FEE_SPONSOR_SECRET` configurada, la persona que prueba no necesita XLM:

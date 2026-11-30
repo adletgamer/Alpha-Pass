@@ -87,9 +87,11 @@ export function AnchorWithdraw({ address, onSponsored }: { address: string; onSp
     popup.current = window.open("about:blank", "alpha-pass-anchor", "width=480,height=760");
     try {
       setPhase("auth");
-      const { signXdr } = await import("@/lib/wallet");
+      const { signSep10Challenge } = await import("@/lib/wallet");
       const challenge = await anchorCall<{ transaction: string; networkPassphrase: string }>({ action: "challenge", account: address });
-      const signed = await signXdr(challenge.transaction, { networkPassphrase: challenge.networkPassphrase, expectedAddress: address });
+      const signed = await signSep10Challenge(challenge.transaction, {
+        networkPassphrase: challenge.networkPassphrase, expectedAddress: address, homeDomain: domain,
+      });
       const { token } = await anchorCall<{ token: string }>({ action: "token", signedXdr: signed });
       setJwt(token);
       const withdraw = await anchorCall<{ id: string; url: string }>({ action: "withdraw", account: address, amount: 10 }, token);

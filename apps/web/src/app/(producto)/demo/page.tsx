@@ -97,7 +97,7 @@ async function callDemo<T>(body: Record<string, unknown>): Promise<T> {
 type StepResult = { signer: "user"; unsignedXdr: string; kind: string; sponsoredFee?: number } | { signer: "house"; hash?: string; contractId?: string; [k: string]: unknown };
 
 export default function DemoPage() {
-  const { address, connect, connecting, error: walletError } = useTestnetWallet();
+  const { address, connect, connectEmail, emailAvailable, provider, awaitingPollar, connecting, error: walletError } = useTestnetWallet();
   const [role, setRole] = useState<Role>("cooperativa");
   const [state, setState] = useState<DemoState>({ done: {} });
   const [ready, setReady] = useState(false);
@@ -157,6 +157,15 @@ export default function DemoPage() {
     setBusy("prepare");
     setMsg(null);
     try {
+      // Con Pollar la cuenta ya está activa: la trustline de USDC la abre y la patrocina Pollar.
+      if (provider === "pollar" && role !== "verificador") {
+        const issuer = process.env.NEXT_PUBLIC_USDC_ISSUER;
+        if (issuer) {
+          setMsg({ kind: "ok", text: "Habilitando la recepción de USDC en tu wallet…" });
+          const { pollarTrustline } = await import("@/lib/pollar");
+          await pollarTrustline("USDC", issuer);
+        }
+      }
       // Puede tomar dos rondas: crear la cuenta patrocinada y luego recibir USDC o permisos.
       for (let round = 0; round < 3; round++) {
         const result = await callDemo<StepResult & { note?: string }>({ action: "prepare", role, address });
@@ -372,14 +381,30 @@ export default function DemoPage() {
 
           {!address ? (
             <>
-              <p className="product-subtitle">Conecta Freighter, xBull, Albedo u otra wallet de Stellar en Testnet. Solo necesitas una.</p>
-              <div><button className="btn" type="button" disabled={connecting || !demoAvailable} onClick={() => void connect()}>{connecting ? "Conectando…" : "Conectar wallet"}</button></div>
+              {emailAvailable ? (
+                <>
+                  <p className="product-subtitle">Entra con tu correo o con Google. Pollar crea tu wallet de Stellar al instante: sin extensión, sin frase semilla y sin XLM.</p>
+                  <div className="product-inline-actions">
+                    <button className="btn" type="button" disabled={connecting || !demoAvailable} onClick={connectEmail}>
+                      {awaitingPollar ? "Creando tu wallet…" : "Entrar con correo"}
+                    </button>
+                    <button className="btn btn-ghost" type="button" disabled={connecting || !demoAvailable} onClick={() => void connect()}>Usar Freighter u otra wallet</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="product-subtitle">Conecta Freighter, xBull, Albedo u otra wallet de Stellar en Testnet. Solo necesitas una.</p>
+                  <div><button className="btn" type="button" disabled={connecting || !demoAvailable} onClick={() => void connect()}>{connecting ? "Conectando…" : "Conectar wallet"}</button></div>
+                </>
+              )}
               {walletError && <p className="error" role="alert">{walletError}</p>}
             </>
           ) : !ready && !started ? (
             <>
               <p className="product-subtitle">
-                {status?.sponsor
+                {provider === "pollar"
+                  ? <>Tu wallet de Pollar ya está activa en Stellar. {role === "verificador" ? "Alpha Pass te registra como verificadora de los tres hitos." : role === "importador" ? "Habilitamos la recepción de USDC y te enviamos 200 USDC de prueba para el escrow." : "Habilitamos la recepción de USDC para que cobres los hitos."} Las comisiones las paga Alpha Pass.</>
+                  : status?.sponsor
                   ? <>Tu wallet no necesita XLM: Alpha Pass crea tu cuenta de Testnet, paga sus reservas y todas las comisiones. Firmas una vez para aceptar la cuenta{role === "cooperativa" ? " y la recepción de USDC" : role === "importador" ? " y recibes 200 USDC de prueba para el escrow" : "; después te registra como verificadora de los tres hitos"}.</>
                   : <>Alpha Pass pide XLM a Friendbot para tu cuenta{role === "cooperativa" ? " y te pide una firma para habilitar la recepción de USDC." : role === "importador" ? " y te pide una firma para cambiar XLM de prueba por 200 USDC de prueba." : " y la registra como verificadora de los tres hitos."}</>}
               </p>
