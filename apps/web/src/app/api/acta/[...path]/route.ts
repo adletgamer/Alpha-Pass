@@ -3,7 +3,9 @@
 //
 // Endurecido para que no sea un relay abierto de nuestra clave:
 //   - solo rutas que usa el SDK (config, health, contracts/*) y solo GET/POST;
-//   - en producción exige el encabezado Origin de la propia app;
+//   - en producción exige que la solicitud venga de la propia app: Origin igual al
+//     host, o Sec-Fetch-Site: same-origin (los navegadores no envían Origin en un
+//     GET al mismo sitio, y el SDK empieza con GET /config);
 //   - cuerpo de hasta 64 KB y límite de solicitudes por IP.
 import { assertSameOrigin, errorResponse, serverEnv } from "@/lib/server/env";
 import { limited, tooMany } from "@/lib/server/rate-limit";
@@ -11,10 +13,15 @@ import { limited, tooMany } from "@/lib/server/rate-limit";
 const ALLOWED_ROOTS = new Set(["config", "health", "contracts"]);
 const MAX_BODY = 64 * 1024;
 
+/** true si el navegador declara que la solicitud sale de la propia app. */
+function fromOwnApp(headers: Headers) {
+  return Boolean(headers.get("origin")) || headers.get("sec-fetch-site") === "same-origin";
+}
+
 async function forward(request: Request, path: string[]) {
   try {
     assertSameOrigin(request);
-    if (process.env.NODE_ENV === "production" && !request.headers.get("origin")) {
+    if (process.env.NODE_ENV === "production" && !fromOwnApp(request.headers)) {
       return Response.json({ code: "forbidden", message: "Origen no permitido" }, { status: 403 });
     }
     if (!path.length || !ALLOWED_ROOTS.has(path[0]) || path.some((p) => p === ".." || p.includes("/"))) {
