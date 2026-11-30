@@ -14,6 +14,8 @@ export interface PassportCredentialInput {
   passportRoot: string;
   parcels: { id: string; bags: number; risk: string }[];
   verifiedWith: string;
+  /** Cuenta Stellar de la cooperativa, cuando la emisora no es la cooperativa. */
+  cooperativeAddress?: string;
 }
 
 type Bridge = {
@@ -65,6 +67,7 @@ function Register() {
             credentialSubject: {
               id: `urn:alpha-pass:lot:${input.lotId}`,
               cooperative: input.cooperative,
+              ...(input.cooperativeAddress ? { cooperativeAddress: input.cooperativeAddress } : {}),
               passportRoot: input.passportRoot,
               parcels: input.parcels,
               deforestationCheck: input.verifiedWith,

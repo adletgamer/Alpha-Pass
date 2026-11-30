@@ -104,6 +104,23 @@ export async function credential(lotId: unknown, risks: unknown, role: DemoRole,
   return { signer: "house" as const, hash: result.txId, root, ...result };
 }
 
+/**
+ * Paso 2, firmado por la wallet: datos de la credencial para que la emita en el
+ * navegador la wallet dueña de la API key de ACTA (ningún secreto pasa por el servidor).
+ */
+export async function credentialInput(lotId: unknown, risks: unknown, role: DemoRole, user: string) {
+  assertLot(lotId);
+  assertRisks(risks);
+  const { lot, eligible, root } = await passport(lotId, risks);
+  return {
+    lotId,
+    cooperative: lot.cooperative,
+    cooperativeAddress: cooperativeAddress(role, user),
+    passportRoot: root,
+    parcels: eligible.map(({ id, bags, risk }) => ({ id, bags, risk })),
+  };
+}
+
 /** Paso 3 · create_lot en LotPassport, firmado por la cooperativa. */
 export async function anchor(lotId: unknown, risks: unknown, role: DemoRole, user: string): Promise<DemoResult> {
   assertLot(lotId);
