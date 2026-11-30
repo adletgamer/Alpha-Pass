@@ -16,7 +16,7 @@ Alpha Pass organiza evidencia para apoyar la debida diligencia del comprador. No
 
 La [EUDR](https://environment.ec.europa.eu/topics/forests/deforestation/eu-deforestation-regulation-eudr_en) exige a los operadores cubiertos realizar debida diligencia y presentar una declaración con información del producto, incluida la geolocalización de las parcelas. La fecha de aplicación para operadores y comerciantes grandes y medianos es el **30 de diciembre de 2026**; para la mayoría de los micro y pequeños operadores es el **30 de junio de 2027**. Alpha Pass organiza evidencia por lote para apoyar ese proceso, pero no sustituye la declaración ni las obligaciones del operador.
 
-## Qué gana cada parte
+## Qué gana cada parte 
 
 | Quién | Hoy | Con Alpha Pass |
 | --- | --- | --- |
