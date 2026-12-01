@@ -1,0 +1,352 @@
+/* Recorrido de un lote (home · Cómo funciona). Componente: LotJourney.tsx */
+.journey {
+  --j-coop: var(--ap-green-600);
+  --j-imp: #2f5f8a;
+  --j-ver: var(--ap-cherry-600);
+  --j-alpha: var(--ap-green-900);
+  margin-top: 48px;
+  display: grid;
+  gap: 28px;
+  padding: clamp(20px, 3vw, 36px);
+  border: 1px solid var(--ap-line);
+  border-radius: 24px;
+  background: var(--ap-white);
+  box-shadow: 0 30px 60px -40px rgb(18 48 31 / 35%);
+}
+
+/* ---------- Elenco ---------- */
+.journey-cast { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.journey-actor {
+  --c: var(--j-coop);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ap-line);
+  border-radius: 14px;
+  background: var(--ap-paper);
+  opacity: 0.55;
+  transition: opacity 400ms ease, border-color 400ms ease, box-shadow 400ms ease, transform 400ms ease;
+}
+.journey-actor[data-actor="importador"] { --c: var(--j-imp); }
+.journey-actor[data-actor="verificador"] { --c: var(--j-ver); }
+.journey-actor[data-actor="alpha"] { --c: var(--j-alpha); }
+.journey-actor[data-active] { opacity: 1; border-color: var(--c); box-shadow: 0 10px 24px -16px var(--c); transform: translateY(-2px); background: var(--ap-white); }
+.journey-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font: 800 1rem var(--ap-font-sans);
+  color: #fff;
+  background: var(--c);
+}
+.journey-actor[data-active] .journey-avatar { animation: journeyPulse 1.6s ease-out infinite; }
+.journey-actor-text { display: grid; gap: 2px; min-width: 0; }
+.journey-actor-text strong { font-size: 0.95rem; color: var(--ap-ink); }
+.journey-actor-text small { font-size: 0.78rem; line-height: 1.3; color: var(--ap-ink-muted); }
+.journey-now {
+  position: absolute;
+  top: -10px;
+  right: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font: 700 0.65rem var(--ap-font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--c);
+}
+@keyframes journeyPulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 45%, transparent); }
+  80%, 100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--c) 0%, transparent); }
+}
+
+/* ---------- Línea de etapas ---------- */
+.journey-track {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.journey-track::before, .journey-track::after {
+  content: "";
+  position: absolute;
+  top: 19px;
+  left: calc(100% / 12);
+  height: 3px;
+  border-radius: 3px;
+}
+.journey-track::before { right: calc(100% / 12); background: var(--ap-line); }
+.journey-track::after { width: calc((100% - 100% / 6) * var(--fill-n, 0)); background: var(--ap-green-600); transition: width 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.journey-stop {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 4px 12px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ap-ink-muted);
+}
+.journey-dot {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--ap-line);
+  background: var(--ap-white);
+  font: 700 0.9rem var(--ap-font-mono);
+  transition: background-color 300ms ease, border-color 300ms ease, color 300ms ease, transform 300ms ease;
+}
+.journey-stop[data-done] .journey-dot { border-color: var(--ap-green-600); background: var(--ap-green-600); color: #fff; }
+.journey-stop[aria-current] { color: var(--ap-green-900); }
+.journey-stop[aria-current] .journey-dot { border-color: var(--ap-green-800); background: var(--ap-green-900); color: #fff; transform: scale(1.12); }
+.journey-stop-label { font-size: 0.85rem; font-weight: 700; }
+.journey-stop:hover .journey-dot { border-color: var(--ap-green-600); }
+.journey-stop:focus-visible { outline: none; }
+.journey-stop:focus-visible .journey-dot { outline: 3px solid var(--ap-cherry-600); outline-offset: 3px; }
+.journey-timer {
+  position: absolute;
+  bottom: 0;
+  left: 25%;
+  width: 50%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--ap-line);
+  overflow: hidden;
+}
+.journey-timer::after { content: ""; position: absolute; inset: 0; background: var(--ap-cherry-600); transform-origin: left; transform: scaleX(0); }
+.journey[data-running] .journey-timer::after { animation: journeyTimer var(--stage-ms) linear forwards; }
+@keyframes journeyTimer { to { transform: scaleX(1); } }
+
+/* ---------- Escena ---------- */
+.journey-stage { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(20px, 3vw, 40px); align-items: center; min-height: 300px; }
+.journey-copy { display: grid; gap: 12px; animation: journeyIn 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.journey-step { margin: 0; font-size: 0.78rem; color: var(--ap-ink-muted); letter-spacing: 0.04em; }
+.journey-step span { font-weight: 700; }
+.journey-step [data-actor="cooperativa"] { color: var(--j-coop); }
+.journey-step [data-actor="importador"] { color: var(--j-imp); }
+.journey-step [data-actor="verificador"] { color: var(--j-ver); }
+.journey-copy h3 { margin: 0; font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: var(--ap-ink); }
+.journey-copy p:not(.journey-step) { margin: 0; font-size: 1.05rem; line-height: 1.55; color: var(--ap-ink-muted); }
+.journey-chain { width: fit-content; max-width: 100%; padding: 6px 10px; border-radius: 8px; font: 500 0.78rem var(--ap-font-mono); color: var(--ap-green-800); background: var(--ap-green-100); overflow-wrap: anywhere; }
+@keyframes journeyIn { from { opacity: 0; transform: translateY(14px); } }
+
+.scene {
+  position: relative;
+  min-height: 260px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 16px;
+  padding: 28px;
+  border-radius: 18px;
+  background: var(--ap-parchment);
+  overflow: hidden;
+  animation: journeyIn 500ms 120ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.scene-caption { margin: 0; font-size: 0.95rem; color: var(--ap-ink-muted); }
+.scene-caption b { color: var(--ap-green-900); }
+
+/* Origen: parcelas y barrido satelital */
+.scene-plots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 460px; }
+.scene-plot {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: end start;
+  padding: 8px;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  color: var(--ap-green-900);
+  background: repeating-linear-gradient(135deg, #cfe0d3 0 6px, #c2d7c8 6px 12px);
+  animation: plotOk 600ms calc(900ms + var(--i) * 180ms) ease both;
+}
+.scene-plot[data-alert] { animation-name: plotAlert; }
+@keyframes plotOk { to { box-shadow: inset 0 0 0 3px var(--ap-green-600); } }
+@keyframes plotAlert { to { box-shadow: inset 0 0 0 3px var(--ap-cherry-600); background: repeating-linear-gradient(135deg, #f3d5d0 0 6px, #ecc6c0 6px 12px); opacity: 0.6; } }
+.scene-scan {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 28%;
+  background: linear-gradient(90deg, transparent, rgb(46 107 82 / 18%), transparent);
+  animation: scan 1.8s ease-in-out both;
+}
+@keyframes scan { from { transform: translateX(-100%); } to { transform: translateX(380%); } }
+
+/* Pasaporte: credencial y sello */
+.scene-card {
+  position: relative;
+  width: min(100%, 320px);
+  display: grid;
+  gap: 10px;
+  padding: 22px;
+  border-radius: 16px;
+  background: var(--ap-green-900);
+  color: var(--ap-parchment);
+  box-shadow: 0 18px 30px -20px rgb(18 48 31 / 60%);
+}
+.scene-card-id { font-size: 0.85rem; opacity: 0.8; }
+.scene-card-line { height: 10px; border-radius: 5px; background: rgb(243 237 226 / 25%); }
+.scene-card-line.is-short { width: 60%; }
+.scene-root { font-size: 0.75rem; color: #c9ded0; }
+.scene-stamp {
+  position: absolute;
+  right: -14px;
+  bottom: -16px;
+  padding: 8px 12px;
+  border: 2px solid var(--ap-cherry-600);
+  border-radius: 10px;
+  font: 800 0.8rem var(--ap-font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ap-cherry-700);
+  background: var(--ap-cherry-100);
+  transform: rotate(-8deg);
+  animation: stamp 420ms 700ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes stamp { from { opacity: 0; transform: rotate(-8deg) scale(1.8); } }
+
+/* Escrow: monedas a la bóveda */
+.scene-coins { display: flex; gap: 14px; height: 48px; }
+.scene-coins span {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font: 800 1rem var(--ap-font-sans);
+  color: #6b4f12;
+  background: #f1d27a;
+  box-shadow: inset 0 -3px 0 #d6b24f;
+  animation: coin 900ms calc(var(--i) * 220ms) cubic-bezier(0.5, 0, 0.7, 1) both;
+}
+@keyframes coin { 0% { opacity: 0; transform: translateY(-30px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(70px) scale(0.6); } }
+.scene-vault {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 20px 36px;
+  border: 3px solid var(--j-imp);
+  border-radius: 18px;
+  background: var(--ap-white);
+  color: var(--j-imp);
+  animation: vault 500ms 700ms ease both;
+}
+.scene-vault b { font-size: 1.5rem; color: var(--ap-ink); }
+.scene-vault small { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.scene-lock { width: 22px; height: 18px; position: relative; border-radius: 4px; background: var(--j-imp); }
+.scene-lock::before { content: ""; position: absolute; left: 4px; top: -10px; width: 10px; height: 12px; border: 3px solid var(--j-imp); border-bottom: 0; border-radius: 8px 8px 0 0; }
+@keyframes vault { 50% { transform: scale(1.06); } }
+
+/* Hitos: rechazo, firma y tramo liberado */
+.scene-milestone { gap: 14px; }
+.scene-blocked, .scene-signed { margin: 0; padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; }
+.scene-blocked { color: var(--ap-cherry-700); background: var(--ap-cherry-100); animation: blocked 2.4s ease both; }
+.scene-signed { color: var(--ap-green-800); background: var(--ap-green-100); animation: journeyIn 400ms both; }
+[data-scene="acopio"] .scene-signed { animation-delay: 2.2s; }
+@keyframes blocked {
+  0% { opacity: 0; transform: translateY(8px); }
+  10%, 70% { opacity: 1; transform: none; }
+  14%, 22%, 30% { transform: translateX(-6px); }
+  18%, 26% { transform: translateX(6px); }
+  85%, 100% { opacity: 0.35; }
+}
+.scene-segments { width: 100%; max-width: 460px; display: flex; gap: 6px; }
+.scene-segment { position: relative; display: grid; gap: 6px; }
+.scene-segment b { font-size: 0.8rem; color: var(--ap-ink-muted); }
+.scene-segment i { display: block; height: 18px; border-radius: 6px; background: #e7dfcf; overflow: hidden; position: relative; }
+.scene-segment i::after { content: ""; position: absolute; inset: 0; background: var(--ap-green-600); transform-origin: left; transform: scaleX(0); }
+.scene-segment[data-state="done"] i::after { transform: scaleX(1); }
+.scene-segment[data-state="now"] i::after { animation: segment 900ms 700ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+[data-scene="acopio"] .scene-segment[data-state="now"] i::after { animation-delay: 2.6s; }
+.scene-segment[data-state="now"] b { color: var(--ap-green-900); }
+@keyframes segment { to { transform: scaleX(1); } }
+
+/* ---------- Libro: escrow → cooperativa ---------- */
+.journey-ledger { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; padding: 18px 20px; border-radius: 16px; background: var(--ap-paper); border: 1px solid var(--ap-line); }
+.journey-account { display: grid; gap: 6px; }
+.journey-account > span:first-child { font-size: 0.8rem; color: var(--ap-ink-muted); }
+.journey-account strong { font-size: 1.6rem; color: var(--j-imp); transition: color 300ms ease; }
+.journey-account.is-coop strong { color: var(--ap-green-800); }
+.journey-account strong small { font-size: 0.8rem; color: var(--ap-ink-muted); }
+.journey-bar { height: 8px; border-radius: 4px; background: #e7dfcf; overflow: hidden; }
+.journey-bar i { display: block; height: 100%; border-radius: 4px; background: var(--j-imp); transition: width 900ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.is-coop .journey-bar i { background: var(--ap-green-600); }
+/* En el acopio el dinero se mueve después de la firma, no antes. */
+.journey[data-scene="acopio"] .journey-bar i { transition-delay: 2.6s; }
+.journey-net { font-size: 0.75rem; color: var(--ap-ink-muted); }
+.journey-flow { font-size: 1.4rem; color: var(--ap-ink-muted); }
+
+/* ---------- Controles ---------- */
+.journey-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.journey-buttons { display: flex; gap: 8px; }
+.journey-buttons button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ap-line);
+  border-radius: 10px;
+  background: var(--ap-white);
+  font: 700 0.9rem var(--ap-font-sans);
+  color: var(--ap-green-900);
+  cursor: pointer;
+}
+.journey-buttons button:hover { border-color: var(--ap-green-600); }
+.journey-buttons button:disabled { opacity: 0.5; cursor: default; }
+.journey-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--ap-green-800);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.journey-cta:hover { background: var(--ap-green-900); }
+
+/* ---------- Pantallas angostas ---------- */
+@media (max-width: 960px) {
+  .journey-cast { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .journey-stage { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  .journey { padding: 16px; gap: 22px; border-radius: 18px; }
+  .journey-cast { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .journey-actor { flex-direction: column; gap: 6px; padding: 12px 2px 10px; text-align: center; }
+  .journey-avatar { width: 34px; height: 34px; font-size: 0.9rem; }
+  .journey-actor-text strong { font-size: 0.62rem; letter-spacing: -0.01em; }
+  .journey-actor-text small { display: none; }
+  .journey-now { right: 50%; transform: translateX(50%); font-size: 0.55rem; padding: 1px 6px; }
+  .journey-stop-label { font-size: 0.72rem; visibility: hidden; white-space: nowrap; }
+  .journey-stop[aria-current] .journey-stop-label { visibility: visible; }
+  .journey-dot { width: 32px; height: 32px; font-size: 0.8rem; }
+  .journey-track::before, .journey-track::after { top: 15px; }
+  .journey-ledger { grid-template-columns: minmax(0, 1fr); }
+  .journey-flow { display: none; }
+  .scene { min-height: 220px; padding: 20px; }
+  .journey-cta { width: 100%; justify-content: center; }
+}
+
+/* Movimiento reducido: estados finales, sin animación. */
+@media (prefers-reduced-motion: reduce) {
+  .journey *, .journey *::before, .journey *::after { animation: none !important; transition: none !important; }
+  .scene-segment[data-state="now"] i::after { transform: scaleX(1); }
+  .scene-blocked { opacity: 0.6; }
+  .scene-plot { box-shadow: inset 0 0 0 3px var(--ap-green-600); }
+  .scene-plot[data-alert] { box-shadow: inset 0 0 0 3px var(--ap-cherry-600); opacity: 0.6; }
+  .scene-coins { display: none; }
+}
