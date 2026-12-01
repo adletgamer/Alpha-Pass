@@ -226,3 +226,96 @@
   .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .featHighlight { grid-column: 1 / -1; order: -1; }
 }
+
+/* ---------- Relevo de actores ---------- */
+.relay { display: grid; gap: 14px; }
+.relayNow {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--ap-radius-md);
+  background: var(--ap-green-900);
+  color: #f3efe6;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  display: grid;
+  gap: 4px;
+}
+.relayNow strong { color: #fff; }
+.relayNow span { color: #b9cdbf; font-size: 0.8rem; }
+.relayLanes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; position: relative; }
+.relayLane {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 10px;
+  border-radius: var(--ap-radius-md);
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+/* Hilo que une a los actores: el relevo se lee de arriba abajo. */
+.relayLane:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 29px;
+  top: 52px;
+  bottom: -12px;
+  width: 2px;
+  background: repeating-linear-gradient(180deg, var(--ap-line) 0 4px, transparent 4px 8px);
+}
+.relayLane[data-state="done"]:not(:last-child)::after { background: var(--ap-green-600); }
+.relayLane[data-state="now"] { background: var(--ap-green-100); box-shadow: inset 3px 0 0 var(--ap-green-600); }
+.relayAvatar {
+  position: relative;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font: 800 1rem var(--ap-font-sans);
+  color: var(--ap-ink-muted);
+  background: var(--ap-paper);
+  border: 2px dashed #cfc3ad;
+}
+.relayLane[data-state="done"] .relayAvatar { color: #fff; background: var(--ap-green-600); border: 2px solid var(--ap-green-600); }
+.relayLane[data-state="now"] .relayAvatar { color: var(--ap-green-900); background: #fff; border: 2px solid var(--ap-green-600); animation: relayPulse 1.8s ease-out infinite; }
+@keyframes relayPulse {
+  0% { box-shadow: 0 0 0 0 rgb(46 107 82 / 45%); }
+  80%, 100% { box-shadow: 0 0 0 10px rgb(46 107 82 / 0%); }
+}
+.relayBody { display: grid; gap: 3px; min-width: 0; }
+.relayHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.relayHead strong { font-size: 0.95rem; color: var(--ap-green-900); }
+.relayPill {
+  font: 600 0.7rem var(--ap-font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f0ebe1;
+  color: var(--ap-ink-muted);
+}
+.relayLane[data-state="now"] .relayPill { background: var(--ap-green-800); color: #fff; }
+.relayLane[data-state="done"] .relayPill { background: var(--ap-green-100); color: var(--ap-green-800); }
+.relayJob { font-size: 0.86rem; color: var(--ap-ink); }
+.relayGets { font-size: 0.78rem; color: var(--ap-ink-muted); }
+.relayMeter { display: flex; gap: 4px; margin-top: 4px; }
+.relayMeter i { flex: 1; max-width: 36px; height: 5px; border-radius: 3px; background: #e7dfcf; }
+.relayMeter i[data-on] { background: var(--ap-green-600); }
+.relayAddress { font: 500 0.72rem var(--ap-font-mono); color: var(--ap-ink-muted); width: fit-content; }
+@media (prefers-reduced-motion: reduce) {
+  .relayLane[data-state="now"] .relayAvatar { animation: none; }
+}
+
+/* Acción principal arriba del pasaporte: lo primero que ve quien prueba. */
+.nextAction {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--ap-green-600);
+  border-radius: var(--ap-radius-md);
+  background: #fff;
+}
+.nextAction h3 { margin: 0; font-size: 1rem; color: var(--ap-green-900); }
+.nextAction > p { margin: 0; }
+.relayFoot { margin: 0; font-size: 0.78rem; color: var(--ap-ink-muted); }

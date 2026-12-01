@@ -9,6 +9,8 @@ import { ASSETS } from "@/lib/adapters";
 import { TESTNET_ESCROW_AMOUNT } from "@/lib/sample-data";
 import { LotEvidenceDownload } from "@/components/LotEvidenceDownload";
 import { ProductHero, ProductMetrics } from "@/components/ProductDisplay";
+import { ActorJourney } from "@/components/ActorJourney";
+import { encodeCredential } from "@/lib/vc";
 
 export default function ImportadorPage() {
   const { lot, preview, practice, busy, operation, fundEscrow, release } = useLot();
@@ -23,6 +25,7 @@ export default function ImportadorPage() {
   const pending = operation.view?.pendingDeploy || operation.view?.pendingFund;
   const parcels = eligibleParcels(lot);
   const canExportEvidence = Boolean(lot.passportRoot) && operation.view?.role === "importador";
+  const credentialVc = operation.view?.progress.credential?.vc;
 
   async function fund() {
     setFundError(null);
@@ -44,6 +47,7 @@ export default function ImportadorPage() {
         description={individual ? "Lote de referencia con pasaporte y atestaciones confirmados en Stellar. Firma el escrow con tu wallet." : `Compra a ${lot.cooperative} · ${lot.product}`}
         actions={individual && <Link href="/testnet?rol=importador" className="btn btn-ghost">Cambiar rol</Link>}
       />
+      <ActorJourney />
       <ProductMetrics label="Estado del lote y del pago" items={[
         { label: "Monto del escrow", value: escrow ? <>{escrow.amount.toLocaleString("es-PE")} <span className="product-unit">{escrow.asset}</span></> : "—",
           note: escrow?.funded ? "Fondeado" : "Fondeo pendiente" },
@@ -102,7 +106,7 @@ export default function ImportadorPage() {
                   onClick={() => tryRelease(m)}
                   aria-describedby={gate.ok ? undefined : `pago-${m}-estado`}
                 >
-                  Liberar hito
+                  {gate.ok ? `Liberar ${escrow ? `${milestoneAmount(escrow.amount, m).toLocaleString("es-PE")} ${escrow.asset}` : "hito"}` : "Intentar liberar (falta prueba)"}
                 </button>
               )}
             </li>
@@ -119,6 +123,7 @@ export default function ImportadorPage() {
             <div className="row" style={{ gap: 12 }}>
               <LotEvidenceDownload load={operation.evidence} label="Descargar expediente" />
               <Link className="btn btn-ghost" href={`/lote/${lot.id}#verificar-expediente`}>Comprobar en el pasaporte</Link>
+              {credentialVc && <a className="btn btn-ghost" href={`/verificar#vc=${encodeCredential(credentialVc)}`} target="_blank" rel="noopener">Verificar la credencial del lote</a>}
             </div>
           ) : (
             <p className="muted" style={{ margin: 0 }}>{operation.view?.role !== "importador"

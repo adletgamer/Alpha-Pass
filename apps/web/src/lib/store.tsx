@@ -225,7 +225,19 @@ export function LotProvider({ children, initial, preview = false, practice }: Lo
         const { currentAddress } = await import("./wallet");
         const owner = await currentAddress();
         if (owner !== current.cooperative) throw new Error("Conecta la cuenta de la cooperativa que abrió el lote.");
-        if (!current.progress.credential) {
+        let credential = current.progress.credential;
+        if (!credential && shared.access) {
+          // Primero la firma Alpha Pass (did:web). Sin emisor propio en el entorno, la emite ACTA.
+          credential = await api<{ credential: NonNullable<typeof credential> }>(
+            "/api/operations", { action: "issue-credential", lotId: lot.id }, shared.access.key,
+          ).then((r) => r.credential).catch((err: unknown) => {
+            if (err instanceof Error && /no está configurado/.test(err.message)) return undefined;
+            throw err;
+          });
+        }
+        if (credential && credential.root !== root) {
+          throw new Error("La raíz no coincide con la credencial guardada.");
+        } else if (!credential) {
           const { getActaBridge } = await import("./acta-bridge");
           const acta = getActaBridge();
           const recovered = await acta.recoverPassport(owner, lot.id, root).catch(() => null);
@@ -234,8 +246,6 @@ export function LotProvider({ children, initial, preview = false, practice }: Lo
               parcels: parcels.map(({ id, bags, risk }) => ({ id, bags, risk })), verifiedWith: "Whisp (FAO)",
             }, owner);
           await shared.checkpoint({ type: "credential", credential: { root, id: vc.vcId, txHash: vc.txId } });
-        } else if (current.progress.credential.root !== root) {
-          throw new Error("La raíz no coincide con la credencial ACTA guardada.");
         }
         try {
           const { createLotOnChain } = await import("./lot-passport-client");

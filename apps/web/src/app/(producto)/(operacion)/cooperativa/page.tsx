@@ -6,6 +6,8 @@ import { eligibleParcels, useLot } from "@/lib/store";
 import { releasedAmount } from "@/lib/release-gate";
 import { MILESTONES, MILESTONE_LABEL, MILESTONE_SHARE } from "@/lib/domain";
 import { ProductHero, ProductMetrics } from "@/components/ProductDisplay";
+import { ActorJourney } from "@/components/ActorJourney";
+import { encodeCredential } from "@/lib/vc";
 
 const RISK_LABEL = { sin_riesgo: "Sin riesgo", alerta: "Alerta: revisar", pendiente: "Sin verificar" } as const;
 const RISK_CLASS = { sin_riesgo: "pill pill-ok", alerta: "pill pill-alert", pendiente: "pill pill-wait" } as const;
@@ -27,6 +29,7 @@ export default function CooperativaPage() {
   const evaluated = lot.parcels.filter((p) => p.risk !== "pendiente").length;
   const released = releasedAmount(lot);
   const individual = practice === "cooperativa";
+  const credentialVc = operation.view?.progress.credential?.vc;
 
   return (
     <main className="container product-shell">
@@ -37,6 +40,7 @@ export default function CooperativaPage() {
           {individual && <Link href="/testnet?rol=cooperativa" className="btn btn-ghost">Cambiar rol</Link>}
         </>}
       />
+      <ActorJourney />
       <ProductMetrics label="Composición del lote" items={[
         { label: "Parcelas evaluadas", value: `${evaluated}/${lot.parcels.length}` },
         { label: "Parcelas aptas", value: evaluated ? eligible.length : "—", note: excluded ? `${excluded} con alerta` : undefined },
@@ -82,19 +86,17 @@ export default function CooperativaPage() {
                 <span className="pill pill-ok product-status">{mode === "testnet" ? "Anclado en LotPassport" : "Pasaporte de ejemplo"}</span>
                 <div className="product-address"><strong>Raíz Merkle</strong><code className="mono">{lot.passportRoot}</code></div>
                 {individual && <Link href={`/lote/${lot.id}`}>Ver pasaporte en Stellar</Link>}
+                {credentialVc && <a href={`/verificar#vc=${encodeCredential(credentialVc)}`} target="_blank" rel="noopener">Verificar la credencial del lote</a>}
               </>
             ) : (
               <>
                 <p className="product-subtitle">{individual
                   ? "Firma el anclaje de la huella de las parcelas aptas en LotPassport."
-                  : "Firma la credencial de origen con ACTA y ancla su raíz."}</p>
+                  : "Alpha Pass firma la credencial del lote y tú anclas su raíz en LotPassport con una firma."}</p>
                 <button className="btn" type="button" disabled={busy || !verified || !eligible.length || !canEdit || operation.view?.pendingAnchor} onClick={() => act(anchorPassport)}>
                   {operation.view?.progress.credential ? "Continuar anclaje del pasaporte" : individual ? "Firmar anclaje en Stellar" : "Crear y anclar pasaporte"}
                 </button>
                 {!verified && <span className="muted" style={{ fontSize: "0.85rem" }}>Primero verifica las parcelas.</span>}
-                  {!individual && mode === "testnet" && verified && !operation.view?.progress.credential && (
-                    <p className="muted" style={{ margin: 0 }}>Para emitir con ACTA, usa la wallet vinculada a la clave ACTA de este entorno.</p>
-                  )}
                 {operation.view?.pendingAnchor && <p role="status">Esperando confirmación del anclaje en Stellar.</p>}
                 {!individual && mode === "testnet" && !operation.active && <Link href="/testnet">Abrir una operación compartida</Link>}
               </>

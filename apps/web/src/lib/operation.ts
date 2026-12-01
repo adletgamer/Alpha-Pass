@@ -18,7 +18,8 @@ export interface EscrowProgress {
 
 export interface OperationProgress {
   risks?: Risks;
-  credential?: { id: string; root: string; txHash: string };
+  /** Credencial del lote. `vc` es la credencial W3C completa cuando la firma Alpha Pass (did:web); con ACTA queda solo el recibo. */
+  credential?: { id: string; root: string; txHash: string; vc?: Record<string, unknown> };
   anchorHash?: string;
   anchorExpires?: number;
   escrow?: EscrowProgress;
@@ -49,7 +50,7 @@ export type Checkpoint =
 export function milestoneReceipts(progress: OperationProgress) {
   const { credential, anchorHash, escrow, attestationHashes, approvalHashes, releaseHashes } = progress;
   return [
-    { label: "Credencial ACTA", hash: credential?.txHash },
+    { label: "Credencial ACTA", hash: credential?.vc ? undefined : credential?.txHash },
     { label: "Anclaje del pasaporte", hash: anchorHash },
     { label: "Creación del escrow", hash: escrow?.deployHash },
     { label: "Fondeo del escrow", hash: escrow?.fundHash },
