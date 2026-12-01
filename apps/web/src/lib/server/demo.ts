@@ -14,6 +14,7 @@ import { buildEscrowDeploy } from "./escrow-deploy";
 import { cooperativeForLotOnChain, escrowEngagementId, isAttestedOnChain, readEscrowMilestones, signWithApprover } from "./stellar";
 import { assessWithWhisp } from "./whisp-assess";
 import { issueLotCredential } from "./acta-issuer";
+import { issueOwnLotCredential, vcIssuerConfigured } from "./vc-issuer";
 import {
   attestArgs,
   createLotArgs,
@@ -92,16 +93,24 @@ function cooperativeAddress(role: DemoRole, user: string) {
   return role === "cooperativa" ? user : houseKeypair("cooperativa").publicKey();
 }
 
-/** Paso 2 · ACTA emite la credencial W3C del lote en la bóveda de la cooperativa. */
+/**
+ * Paso 2 · Alpha Pass emite la credencial W3C del lote (did:web, eddsa-jcs-2022) a la
+ * cooperativa. Sin la clave de firma propia, la emite ACTA como antes.
+ */
 export async function credential(lotId: unknown, risks: unknown, role: DemoRole, user: string) {
   assertLot(lotId);
   assertRisks(risks);
   const { lot, eligible, root } = await passport(lotId, risks);
-  const result = await issueLotCredential({
+  const input = {
     lotId, owner: cooperativeAddress(role, user), cooperative: lot.cooperative, passportRoot: root,
     parcels: eligible.map(({ id, bags, risk }) => ({ id, bags, risk })),
-  });
-  return { signer: "house" as const, hash: result.txId, root, ...result };
+  };
+  if (vcIssuerConfigured()) {
+    const vc = await issueOwnLotCredential(input);
+    return { signer: "house" as const, provider: "alpha-pass" as const, root, vcId: vc.id, status: "firmada", credential: vc };
+  }
+  const result = await issueLotCredential(input);
+  return { signer: "house" as const, provider: "acta" as const, hash: result.txId, root, ...result };
 }
 
 /**

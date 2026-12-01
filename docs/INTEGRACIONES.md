@@ -73,9 +73,26 @@ El script crea las cuentas que falten y guarda sus secretos en `.env.local`, sin
 | Importador de la casa | `GCB7BQI5J5Y6XSSKE6RHP4EXMQIQLDIQW4VDJIXZ3E6OBXWUZEBBVQQM` |
 | Verificador de la casa | `GDWSYWRUYKYGCIR4AQPPDEMSZ6S6TWPJSBBUSKTKFCFT3G3KMD3D2MMK` |
 
-Para desplegar, copia las variables `ALPHA_DEMO_*` y `ALPHA_ACTA_*` a Vercel, sin el prefijo `NEXT_PUBLIC_`.
+Para desplegar, copia las variables `ALPHA_DEMO_*`, `ALPHA_VC_SIGNING_SECRET`, `ALPHA_DID_WEB_HOST` y `ALPHA_ACTA_*` a Vercel (`npm run demo:vercel-env`), sin el prefijo `NEXT_PUBLIC_`.
 
-### ACTA de punta a punta
+### Credencial W3C de Alpha Pass (did:web)
+
+Alpha Pass emite la credencial del lote. ACTA queda como alternativa cuando no hay clave propia.
+
+- **Formato:** W3C Verifiable Credentials 2.0, tipo `AlphaPassLotCredential`. El sujeto es la wallet de la cooperativa (`did:pkh:stellar:testnet:G…`). Incluye el lote, las parcelas aptas según Whisp, los sacos y la raíz Merkle del pasaporte.
+- **Firma:** Data Integrity `eddsa-jcs-2022`, es decir, JSON canónico (RFC 8785) + SHA-256 + Ed25519.
+  - La clave `ALPHA_VC_SIGNING_SECRET` solo firma credenciales. No tiene fondos ni controla cuentas o contratos.
+  - `npm run demo:setup` la genera.
+- **Emisor:** `did:web:alpha-pass-nine.vercel.app` (`ALPHA_DID_WEB_HOST`). Su documento DID, con la clave pública como Multikey, está en `/.well-known/did.json`. Cualquier verificador compatible comprueba la firma sin depender de Alpha Pass.
+- **Anclaje:** la credencial no ocupa espacio en la red. Su `passportRoot` tiene que coincidir con la raíz que la cooperativa ancla en `LotPassport` (`get_lot`), y la cooperativa del sujeto tiene que ser la misma que firmó `create_lot`.
+- **Verificación pública:** `/verificar` acepta un enlace `#vc=…` (el fragmento no viaja en la URL), un JSON pegado o un archivo. `POST /api/credenciales/verificar` revisa el emisor, la firma, la vigencia y el anclaje. Solo lee y no guarda nada.
+- **En la demo:** el paso 2 firma la credencial en el servidor sin pedir nada a la wallet. Queda guardada solo en el navegador de quien prueba, y se puede verificar o descargar. Antes del anclaje, el verificador la marca como "firmada, falta anclar".
+
+Pendiente para producción:
+- Revocación con una lista de estado (Bitstring Status List).
+- Rotación de la clave, publicando la anterior en el documento DID mientras haya credenciales vigentes firmadas con ella.
+
+### ACTA de punta a punta (alternativa)
 
 ACTA solo acepta como emisora la wallet asociada a `ACTA_API_KEY`; el destinatario puede ser cualquier dirección. La demo emite de dos formas.
 

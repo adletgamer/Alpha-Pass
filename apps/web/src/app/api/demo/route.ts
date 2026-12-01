@@ -2,7 +2,7 @@
 //   status         qué cuentas de la casa y qué emisora ACTA están configuradas
 //   prepare        deja lista la wallet del usuario para su rol (como máximo una firma)
 //   start          crea un lote de demo y evalúa sus parcelas con Whisp (FAO)
-//   credential     ACTA emite la credencial W3C del lote (firma la emisora ACTA)
+//   credential     Alpha Pass emite la credencial W3C del lote (did:web); sin clave propia, ACTA
 //   anchor         LotPassport.create_lot (firma la cooperativa)
 //   escrow-deploy  crea el escrow de 3 hitos en Trustless Work (firma el importador)
 //   escrow-fund    deposita los USDC de prueba (firma el importador)
@@ -17,6 +17,7 @@ import { assertAddress, assertTestnet, buildGetUsdcTx, buildUsdcTrustlineTx, fun
 import { houseConfigured, houseKeypair, payUsdcFromHouse, submitSoroban, usdcBalanceOf } from "@/lib/server/house";
 import { buildSponsoredOnboarding, SponsorError, sponsorConfigured, sponsorKeypair, submitSponsored, submitSponsoredOnboarding } from "@/lib/server/sponsor";
 import { actaIssuerReady } from "@/lib/server/acta-issuer";
+import { issuerDid, vcIssuerConfigured } from "@/lib/server/vc-issuer";
 import { WhispError } from "@/lib/server/whisp-assess";
 import { TESTNET_ESCROW_AMOUNT } from "@/lib/sample-data";
 import * as demo from "@/lib/server/demo";
@@ -67,9 +68,12 @@ export async function POST(request: Request) {
     if (action === "status") {
       const house = Object.fromEntries(ROLES.map((r) => [r, houseConfigured(r) ? houseKeypair(r).publicKey() : null]));
       const requirements = Object.fromEntries(ROLES.map((role) => [role, missingRequirements(role)]));
-      const acta = await actaIssuerReady();
+      // Con emisor propio, ACTA no se consulta (evita su límite de escrituras).
+      const ownIssuer = vcIssuerConfigured();
+      const acta = ownIssuer ? { ok: false, reason: undefined } : await actaIssuerReady();
       return Response.json({
         house, acta: acta.ok, actaReason: acta.reason ?? null, approver: process.env.ALPHA_APPROVER_PUBLIC?.trim() || null, requirements,
+        credentialIssuer: ownIssuer ? issuerDid() : null,
         sponsor: sponsorConfigured() ? sponsorKeypair().publicKey() : null,
         // Wallet dueña de la API key de ACTA: si es la que está conectada, emite ella en el navegador.
         actaWalletIssuer: process.env.NEXT_PUBLIC_ACTA_ISSUER_ADDRESS?.trim() || null,
