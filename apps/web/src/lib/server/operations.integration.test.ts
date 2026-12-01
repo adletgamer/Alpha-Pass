@@ -109,6 +109,27 @@ describe("operación compartida con PostgreSQL", () => {
     expect(() => applyCheckpoint(anchor, "cooperativa", { type: "anchor", hash: "d".repeat(64), expires: 456 }, () => false)).toThrow("pendiente");
   });
 
+  it("Alpha Pass firma la credencial del lote solo para la cooperativa y con la raíz del servidor", async () => {
+    vi.stubEnv("NEXT_PUBLIC_LOT_PASSPORT_CONTRACT_ID", `C${"A".repeat(55)}`);
+    expect((await action(keys.cooperativa, { action: "issue-credential" })).status).toBe(503);
+    const { Keypair } = await import("@stellar/stellar-sdk");
+    vi.stubEnv("ALPHA_VC_SIGNING_SECRET", Keypair.random().secret());
+    vi.stubEnv("ALPHA_DID_WEB_HOST", "alpha.example");
+    expect((await action(keys.importador, { action: "issue-credential" })).status).toBe(403);
+    const issued = await action(keys.cooperativa, { action: "issue-credential" });
+    expect(issued.status).toBe(200);
+    const { credential } = await issued.json();
+    const lot = initialLot(id);
+    const parcels = lot.parcels.filter((parcel) => RECORDED_RISK[parcel.id] === "sin_riesgo").map((p) => ({ ...p, risk: "sin_riesgo" as const }));
+    expect(credential.root).toBe(await passportRoot(lot, parcels));
+    expect(credential.vc.issuer.id).toBe("did:web:alpha.example");
+    expect(credential.vc.credentialSubject.id).toBe(`did:pkh:stellar:testnet:${address}`);
+    expect(credential.vc.proof.cryptosuite).toBe("eddsa-jcs-2022");
+    const again = await (await action(keys.cooperativa, { action: "issue-credential" })).json();
+    expect(again.credential.id).toBe(credential.id);
+    expect((await readOperation(id))!.state.credential?.id).toBe(credential.id);
+  });
+
   it("sirve las hojas al importador después del anclaje y solo la referencia al público", async () => {
     const contractId = `C${"A".repeat(55)}`;
     vi.stubEnv("NEXT_PUBLIC_LOT_PASSPORT_CONTRACT_ID", contractId);

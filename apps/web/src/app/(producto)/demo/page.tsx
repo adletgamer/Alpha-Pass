@@ -4,7 +4,7 @@
 // Eliges un rol y firmas solo lo que le toca a ese rol. Las demás partes de la
 // operación las firma el servidor con cuentas de prueba de Alpha Pass.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { MODE } from "@/lib/adapters";
 import { MILESTONE_LABEL, MILESTONES, type Milestone } from "@/lib/domain";
@@ -15,6 +15,7 @@ import { ProductHero } from "@/components/ProductDisplay";
 import styles from "./demo.module.css";
 import { StampPassport, type Stamp } from "./StampPassport";
 import { AnchorWithdraw } from "./AnchorWithdraw";
+import { ActorRelay, type RelayActor, type RelayLane } from "./ActorRelay";
 import { encodeCredential } from "@/lib/vc";
 
 /** Guarda la credencial como .json para presentarla fuera de Alpha Pass. */
@@ -90,6 +91,14 @@ const STEPS: Step[] = [
 ];
 
 const EXPLORER = "https://stellar.expert/explorer/testnet";
+
+/** Qué hace y qué obtiene cada actor, en una línea cada cosa. */
+const RELAY_COPY: Record<RelayActor, { name: string; job: string; gets: string }> = {
+  cooperativa: { name: "Cooperativa", job: "Ancla el pasaporte del lote en Stellar.", gets: "Cobra 30 % en acopio, 50 % en embarque y 20 % en llegada." },
+  importador: { name: "Importador", job: `Deposita ${TESTNET_ESCROW_AMOUNT} USDC en un escrow.`, gets: "Paga cada tramo solo cuando hay prueba." },
+  verificador: { name: "Verificador", job: "Firma acopio, embarque y llegada.", gets: "Su firma es la llave de cada pago." },
+  alpha: { name: "Alpha Pass", job: "Evalúa con Whisp, emite la credencial y libera si LotPassport confirma.", gets: "Ninguna liberación sin atestación." },
+};
 const storageKey = (role: Role, address: string) => `alpha-pass-demo-${role}-${address}`;
 
 async function callDemo<T>(body: Record<string, unknown>): Promise<T> {
@@ -309,10 +318,6 @@ export default function DemoPage() {
     setMsg(null);
   }
 
-  const cast = useMemo(() => (["cooperativa", "importador", "verificador"] as Role[]).map((r) => ({
-    role: r, address: r === role ? address : status?.house[r] ?? null, you: r === role,
-  })), [role, address, status]);
-
   if (MODE !== "testnet") {
     return (
       <main className="container product-shell">
@@ -322,6 +327,22 @@ export default function DemoPage() {
   }
 
   const current = finished ? null : STEPS[nextIndex];
+  const lanes: RelayLane[] = (["cooperativa", "importador", "verificador", "alpha"] as const).map((actor) => {
+    const own = STEPS.filter((s) => s.actor === actor);
+    const doneCount = own.filter((s) => state.done[s.key]).length;
+    return {
+      actor,
+      ...RELAY_COPY[actor],
+      you: actor === role,
+      state: current?.actor === actor && Boolean(address) ? "now" : doneCount === own.length ? "done" : "waiting",
+      progress: [doneCount, own.length] as [number, number],
+      address: actor === "alpha" ? status?.approver : actor === role ? address : status?.house[actor] ?? null,
+    };
+  });
+  const actorName = (step: Step) => isMine(step) ? "tú" : RELAY_COPY[step.actor === "acta" ? "alpha" : step.actor].name;
+  const nowText = address && current ? `${actorName(current)} · ${current.label.toLowerCase()}` : undefined;
+  const following = current ? STEPS[nextIndex + 1] : undefined;
+  const nextText = address && following ? `${actorName(following)} · ${following.label.toLowerCase()}` : undefined;
   const eligible = state.risks ? Object.values(state.risks).filter((r) => r === "sin_riesgo").length : 0;
   const isDone = (key: string) => Boolean(state.done[key]);
   const stampDefs: Omit<Stamp, "done" | "current">[] = [
@@ -367,6 +388,8 @@ export default function DemoPage() {
             {finished ? <span className="pill pill-ok">Operación completa</span> : started ? <span className="pill pill-wait">En curso</span> : null}
           </div>
 
+          {/* Solo aparece si falta algo: con el entorno listo, lo primero es la acción. */}
+          {(statusLoading || statusError || missingRequirements.length > 0) && (
           <section className={styles.readiness} aria-labelledby="demo-diagnostico" aria-live="polite">
             <div className={styles.readinessHeading}>
               <div>
@@ -388,20 +411,10 @@ export default function DemoPage() {
             )}
             {status && <p className={styles.optionalStatus}>Credenciales: {ownIssuer ? "las firma Alpha Pass (did:web)" : status.acta ? "ACTA" : "opcional, no configurada"}.</p>}
           </section>
-
-          <StampPassport lotId={state.lotId} stamps={stamps} released={released} total={TESTNET_ESCROW_AMOUNT} />
-
-          {started && (
-            <dl className={styles.feats} aria-label="Tu operación en números">
-              <div><dt>Firmas con tu wallet</dt><dd>{state.signatures ?? 0}</dd></div>
-              <div className={status?.sponsor ? styles.featHighlight : undefined}>
-                <dt>XLM que gastaste</dt>
-                <dd>0 <small>{state.sponsoredTx ? `Alpha Pass pagó ${state.sponsoredTx} comisiones (${sponsoredXlm.toFixed(2)} XLM)` : "comisiones patrocinadas"}</small></dd>
-              </div>
-              <div><dt>{finished ? "Tiempo total" : "Tiempo en curso"}</dt><dd>{elapsedText}</dd></div>
-            </dl>
           )}
 
+          {!finished && (
+            <div className={styles.nextAction}>
           {!address ? (
             <>
               {emailAvailable ? (
@@ -434,6 +447,53 @@ export default function DemoPage() {
               <div><button className="btn" type="button" disabled={busy !== null || !demoAvailable} onClick={prepare}>{busy === "prepare" ? "Preparando…" : "Preparar mi wallet"}</button></div>
             </>
           ) : null}
+          {msg && <p className={msg.kind === "error" ? "error" : "product-subtitle"} role={msg.kind === "error" ? "alert" : "status"}>{msg.text}</p>}
+          {address && (ready || started) && (
+            <div className={`product-inline-actions ${styles.actions}`}>
+              {current && (
+                <button className="btn" type="button" disabled={busy !== null || !demoAvailable || Boolean(credentialBlocked)} onClick={advance}>
+                  {busy ? "Procesando en Stellar Testnet…" : isMine(current) ? `Firmar: ${current.label.toLowerCase()}` : `Continuar: ${current.label.toLowerCase()}`}
+                </button>
+              )}
+              {current?.optional && credentialBlocked && (
+                <button className="btn btn-ghost" type="button" disabled={busy !== null} onClick={skipCredential}>Omitir este paso</button>
+              )}
+              {state.lotId && <Link className="btn btn-ghost" href={`/lote/${state.lotId}`}>Ver pasaporte público</Link>}
+              {verifyHref && !finished && <a className="btn btn-ghost" href={verifyHref} target="_blank" rel="noopener">Verificar la credencial</a>}
+              {(finished || started) && <button className="btn btn-ghost" type="button" disabled={busy !== null} onClick={reset}>Nueva demo</button>}
+            </div>
+          )}
+          {credentialBlocked && <p className="product-subtitle">No hay emisor de credenciales configurado en este entorno. Puedes omitir la credencial y seguir con el resto del flujo.</p>}
+            </div>
+          )}
+          {finished && (
+            <div className={styles.sealed} role="status">
+              <h3>Operación sellada</h3>
+              <p>
+                Los tres pagos se liberaron solo después de cada atestación en LotPassport, en {elapsedText}.
+                {role === "cooperativa" ? " Los 149,55 USDC ya están en tu wallet." : role === "importador" ? " Pagaste contra prueba: ningún hito salió sin su sello." : " Sin tus tres firmas, el dinero no se habría movido."}
+              </p>
+              <div className="product-inline-actions">
+                {state.lotId && <Link className="btn" href={`/lote/${state.lotId}`}>Ver el pasaporte público</Link>}
+                {verifyHref && <a className="btn btn-ghost" href={verifyHref} target="_blank" rel="noopener">Verificar la credencial</a>}
+                {state.credential && <button className="btn btn-ghost" type="button" onClick={() => downloadCredential(state.credential!, state.lotId)}>Descargar credencial</button>}
+                <button className="btn btn-ghost" type="button" onClick={reset}>Probar con otro rol</button>
+              </div>
+            </div>
+          )}
+
+          <StampPassport lotId={state.lotId} stamps={stamps} released={released} total={TESTNET_ESCROW_AMOUNT} />
+
+          {started && (
+            <dl className={styles.feats} aria-label="Tu operación en números">
+              <div><dt>Firmas con tu wallet</dt><dd>{state.signatures ?? 0}</dd></div>
+              <div className={status?.sponsor ? styles.featHighlight : undefined}>
+                <dt>XLM que gastaste</dt>
+                <dd>0 <small>{state.sponsoredTx ? `Alpha Pass pagó ${state.sponsoredTx} comisiones (${sponsoredXlm.toFixed(2)} XLM)` : "comisiones patrocinadas"}</small></dd>
+              </div>
+              <div><dt>{finished ? "Tiempo total" : "Tiempo en curso"}</dt><dd>{elapsedText}</dd></div>
+            </dl>
+          )}
 
           <details className={styles.techLog} open={!finished && Boolean(address)}>
             <summary>Detalle técnico: los 12 pasos en Stellar Testnet</summary>
@@ -463,57 +523,13 @@ export default function DemoPage() {
           </ol>
           </details>
 
-          {msg && <p className={msg.kind === "error" ? "error" : "product-subtitle"} role={msg.kind === "error" ? "alert" : "status"}>{msg.text}</p>}
-
-          {address && (ready || started) && (
-            <div className={`product-inline-actions ${styles.actions}`}>
-              {current && (
-                <button className="btn" type="button" disabled={busy !== null || !demoAvailable || Boolean(credentialBlocked)} onClick={advance}>
-                  {busy ? "Procesando en Stellar Testnet…" : isMine(current) ? `Firmar: ${current.label.toLowerCase()}` : `Continuar: ${current.label.toLowerCase()}`}
-                </button>
-              )}
-              {current?.optional && credentialBlocked && (
-                <button className="btn btn-ghost" type="button" disabled={busy !== null} onClick={skipCredential}>Omitir este paso</button>
-              )}
-              {state.lotId && <Link className="btn btn-ghost" href={`/lote/${state.lotId}`}>Ver pasaporte público</Link>}
-              {verifyHref && !finished && <a className="btn btn-ghost" href={verifyHref} target="_blank" rel="noopener">Verificar la credencial</a>}
-              {(finished || started) && <button className="btn btn-ghost" type="button" disabled={busy !== null} onClick={reset}>Nueva demo</button>}
-            </div>
-          )}
-          {credentialBlocked && <p className="product-subtitle">No hay emisor de credenciales configurado en este entorno. Puedes omitir la credencial y seguir con el resto del flujo.</p>}
-          {finished && (
-            <div className={styles.sealed} role="status">
-              <h3>Operación sellada</h3>
-              <p>
-                Los tres pagos se liberaron solo después de cada atestación en LotPassport, en {elapsedText}.
-                {role === "cooperativa" ? " Los 149,55 USDC ya están en tu wallet." : role === "importador" ? " Pagaste contra prueba: ningún hito salió sin su sello." : " Sin tus tres firmas, el dinero no se habría movido."}
-              </p>
-              <div className="product-inline-actions">
-                {state.lotId && <Link className="btn" href={`/lote/${state.lotId}`}>Ver el pasaporte público</Link>}
-                {verifyHref && <a className="btn btn-ghost" href={verifyHref} target="_blank" rel="noopener">Verificar la credencial</a>}
-                {state.credential && <button className="btn btn-ghost" type="button" onClick={() => downloadCredential(state.credential!, state.lotId)}>Descargar credencial</button>}
-                <button className="btn btn-ghost" type="button" onClick={reset}>Probar con otro rol</button>
-              </div>
-            </div>
-          )}
           {finished && role === "cooperativa" && address && <AnchorWithdraw address={address} />}
         </section>
 
         <aside className="card" aria-labelledby="demo-reparto">
-          <h2 id="demo-reparto">Quién firma</h2>
-          <ul className={styles.cast}>
-            {cast.map((c) => (
-              <li key={c.role}>
-                <strong>{ROLE_LABEL[c.role]} {c.you && <span className={styles.you}>· tú</span>}</strong>
-                {c.address ? <a href={`${EXPLORER}/account/${c.address}`} target="_blank" rel="noopener"><code className="mono">{c.address}</code></a>
-                  : <span className="muted">{c.you ? "Conecta tu wallet" : "Cuenta de la casa no configurada"}</span>}
-              </li>
-            ))}
-            <li>
-              <strong>Alpha Pass · aprobadora</strong>
-              <span className="muted">Aprueba y libera cada hito solo si LotPassport.is_attested devuelve true.</span>
-            </li>
-          </ul>
+          <h2 id="demo-reparto">Quién hace qué</h2>
+          <ActorRelay lanes={lanes} now={nowText} next={nextText} finished={finished} />
+          <p className={styles.relayFoot}>Alpha Pass no custodia el dinero: queda en un escrow de Trustless Work y solo se libera si LotPassport confirma la prueba del hito.</p>
         </aside>
       </div>
     </main>

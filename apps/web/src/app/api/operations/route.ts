@@ -6,6 +6,9 @@ import { authorizedOperation, operationView, transactionState } from "@/lib/serv
 import { isAttestedOnChain, readEscrowMilestones } from "@/lib/server/stellar";
 import { verifiedIntent } from "@/lib/server/operation-intent";
 import { buildLotEvidence } from "@/lib/lot-evidence";
+import { passportRoot } from "@/lib/merkle";
+import { initialLot } from "@/lib/sample-data";
+import { issueOwnLotCredential, vcIssuerConfigured } from "@/lib/server/vc-issuer";
 
 export async function POST(request: Request) {
   try {
@@ -75,6 +78,29 @@ export async function POST(request: Request) {
         if (await updateOperation(row, state)) return Response.json({ saved: true });
       }
       throw new OperationError("La operación cambió mientras guardabas. Actualiza y vuelve a intentarlo.");
+    }
+    if (body.action === "issue-credential") {
+      // La credencial del lote la firma Alpha Pass (did:web) con lo que guarda el servidor:
+      // las parcelas evaluadas por Whisp y la wallet de la cooperativa que abrió la operación.
+      if (!vcIssuerConfigured()) throw new OperationError("El emisor de credenciales de Alpha Pass no está configurado.", 503);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { row, role } = await authorizedOperation(id, key);
+        if (role !== "cooperativa") throw new OperationError("Solo la cooperativa pide la credencial del lote.", 403);
+        if (row.state.credential) return Response.json({ credential: row.state.credential });
+        if (!row.state.risks) throw new OperationError("Primero verifica las parcelas con Whisp.");
+        const lot = initialLot(id);
+        lot.parcels = lot.parcels.map((parcel) => ({ ...parcel, risk: row.state.risks![parcel.id] ?? parcel.risk }));
+        const parcels = lot.parcels.filter((parcel) => parcel.risk === "sin_riesgo");
+        if (parcels.length === 0) throw new OperationError("Ninguna parcela quedó apta: no se puede emitir la credencial.");
+        const root = await passportRoot(lot, parcels);
+        const vc = await issueOwnLotCredential({
+          lotId: id, owner: row.cooperative, cooperative: lot.cooperative, passportRoot: root,
+          parcels: parcels.map(({ id: parcelId, bags, risk }) => ({ id: parcelId, bags, risk })),
+        });
+        const credential = { id: vc.id, root, txHash: "", vc: vc as unknown as Record<string, unknown> };
+        if (await updateOperation(row, { ...row.state, credential })) return Response.json({ credential });
+      }
+      throw new OperationError("La operación cambió mientras se emitía la credencial. Vuelve a intentarlo.");
     }
     if (!["read", "create", "evidence"].includes(body.action)) throw new OperationError("Acción desconocida.", 400);
     const { row, role } = await authorizedOperation(id, key);
