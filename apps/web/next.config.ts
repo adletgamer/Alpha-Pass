@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
     ];
   },
+  async rewrites() {
+    // did:web del emisor de credenciales: https://<dominio>/.well-known/did.json
+    return [{ source: "/.well-known/did.json", destination: "/api/did" }];
+  },
   async redirects() {
     return [
       { source: "/probar", destination: "/testnet", permanent: true },

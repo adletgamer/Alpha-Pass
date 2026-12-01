@@ -27,7 +27,7 @@ async function signed(kp, result) {
   return call({ action: "submit", kind: result.kind, signedXdr: tx.toXDR() });
 }
 
-async function run(role, acta) {
+async function run(role, acta, ownIssuer) {
   const kp = Keypair.random();
   const base = { role, address: kp.publicKey() };
   const state = {};
@@ -56,7 +56,21 @@ async function run(role, acta) {
     Object.assign(state, { lotId: r.lotId, risks: r.risks });
     return `${r.lotId} · fuente ${r.source}`;
   });
-  if (acta) {
+  const verifyVc = async () => {
+    const res = await fetch(`${BASE}/api/credenciales/verificar`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential: state.credential }) });
+    return res.json();
+  };
+  if (ownIssuer) {
+    await step("Alpha Pass: credencial W3C del lote (did:web)", async () => {
+      const r = await call({ action: "credential", ...base, lotId: state.lotId, risks: state.risks });
+      if (r.credential?.proof?.cryptosuite !== "eddsa-jcs-2022") throw new Error("sin prueba eddsa-jcs-2022");
+      state.credential = r.credential;
+      const report = await verifyVc();
+      const anchor = report.checks?.find((c) => c.id === "anchor")?.status;
+      if (anchor !== "pending" || report.checks.some((c) => c.status === "fail")) throw new Error(`verificación antes de anclar: ${JSON.stringify(report.checks)}`);
+      return `${r.credential.issuer.id} · firma ok, anclaje pendiente`;
+    });
+  } else if (acta) {
     await step("ACTA: credencial del lote", async () => {
       const r = await call({ action: "credential", ...base, lotId: state.lotId, risks: state.risks });
       if (r.status !== "valid") throw new Error(`estado ${r.status}`);
@@ -64,6 +78,18 @@ async function run(role, acta) {
     });
   }
   await step("LotPassport.create_lot", async () => (await signed(kp, await call({ action: "anchor", ...base, lotId: state.lotId, risks: state.risks }))).hash);
+  if (ownIssuer) {
+    await step("Credencial verificada contra LotPassport", async () => {
+      const report = await verifyVc();
+      if (!report.valid) throw new Error(JSON.stringify(report.checks));
+      const forged = structuredClone(state.credential);
+      forged.credentialSubject.lot.bags += 100;
+      state.credential = forged;
+      const tampered = await verifyVc();
+      if (tampered.valid) throw new Error("aceptó una credencial alterada");
+      return "válida · alterada → rechazada";
+    });
+  }
   await step("Escrow: deploy", async () => {
     const r = await signed(kp, await call({ action: "escrow-deploy", ...base, lotId: state.lotId }));
     state.contractId = r.contractId;
@@ -100,9 +126,9 @@ async function run(role, acta) {
 }
 
 const status = await call({ action: "status" });
-console.log(`Cuentas de la casa: ${Object.entries(status.house).map(([r, a]) => `${r}=${a ? "sí" : "no"}`).join(" ")} · ACTA=${status.acta ? "sí" : "no"}\n`);
+console.log(`Cuentas de la casa: ${Object.entries(status.house).map(([r, a]) => `${r}=${a ? "sí" : "no"}`).join(" ")} · credenciales=${status.credentialIssuer ?? (status.acta ? "ACTA" : "no")}\n`);
 for (const role of ROLES.length ? ROLES : ["cooperativa", "importador", "verificador"]) {
-  await run(role, status.acta).catch(() => {});
+  await run(role, status.acta, Boolean(status.credentialIssuer)).catch(() => {});
 }
 console.log(failures ? `\n${failures} paso(s) fallaron` : "\nTodos los pasos OK");
 process.exit(failures ? 1 : 0);

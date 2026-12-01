@@ -50,7 +50,7 @@ Proyecto para Stellar Codember Perú 2026. Prototipo operativo con wallet en Ste
 
 ## Flujo en una línea
 
-Parcelas → verificación satelital (Whisp, FAO) → credenciales (ACTA) → raíz en `LotPassport` → escrow en USDC o EURC (Trustless Work) → verificador firma hito → `is_attested` → liberación 30/50/20 → premio a productores → retiro SEP-24. Detalle en [docs/FLUJO.md](docs/FLUJO.md).
+Parcelas → verificación satelital (Whisp, FAO) → credencial W3C firmada por Alpha Pass (did:web; ACTA como alternativa) → raíz en `LotPassport` → escrow en USDC o EURC (Trustless Work) → verificador firma hito → `is_attested` → liberación 30/50/20 → premio a productores → retiro SEP-24. Detalle en [docs/FLUJO.md](docs/FLUJO.md).
 
 ## Cómo correrlo
 
@@ -70,7 +70,7 @@ Para validar el flujo en Stellar Testnet, completa las variables de `.env.local`
 
 ## Stack
 
-Stellar Testnet · Soroban (Rust, soroban-sdk 29) · Trustless Work · ACTA · Circle USDC y EURC · Whisp (FAO) · Stellar Wallets Kit · Anchor Platform (SEP-24) · Next.js 16 · TypeScript · Vitest.
+Stellar Testnet · Soroban (Rust, soroban-sdk 29) · Trustless Work · W3C VC 2.0 (did:web, eddsa-jcs-2022) · ACTA · Circle USDC y EURC · Whisp (FAO) · Stellar Wallets Kit · Anchor Platform (SEP-24) · Next.js 16 · TypeScript · Vitest.
 
 ## Sin XLM y con retiro a moneda local
 

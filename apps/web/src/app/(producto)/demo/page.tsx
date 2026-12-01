@@ -15,6 +15,15 @@ import { ProductHero } from "@/components/ProductDisplay";
 import styles from "./demo.module.css";
 import { StampPassport, type Stamp } from "./StampPassport";
 import { AnchorWithdraw } from "./AnchorWithdraw";
+import { encodeCredential } from "@/lib/vc";
+
+/** Guarda la credencial como .json para presentarla fuera de Alpha Pass. */
+function downloadCredential(vc: Record<string, unknown>, lotId?: string) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(vc, null, 2)], { type: "application/vc+json" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: `credencial-${lotId ?? "lote"}.json` });
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 type Role = "cooperativa" | "importador" | "verificador";
 type Risks = Record<string, "sin_riesgo" | "alerta">;
@@ -28,6 +37,8 @@ type DemoStatus = {
   actaReason?: string | null;
   /** Wallet dueña de la API key de ACTA: si es la conectada, emite la credencial en el navegador. */
   actaWalletIssuer?: string | null;
+  /** did:web del emisor propio de Alpha Pass (si está configurado, la credencial la firma Alpha Pass). */
+  credentialIssuer?: string | null;
 };
 
 const ROLE_LABEL: Record<Role, string> = { cooperativa: "Cooperativa", importador: "Importador", verificador: "Verificador" };
@@ -53,6 +64,8 @@ interface DemoState {
   signatures?: number;
   sponsoredFee?: number;
   sponsoredTx?: number;
+  /** Credencial W3C del lote firmada por Alpha Pass (queda solo en este navegador). */
+  credential?: Record<string, unknown>;
   done: Record<string, { hash?: string; note?: string; skipped?: boolean; rejected?: boolean }>;
 }
 
@@ -65,7 +78,7 @@ interface Step {
 
 const STEPS: Step[] = [
   { key: "start", label: "Evaluar las 5 parcelas con Whisp (FAO)", actor: "alpha" },
-  { key: "credential", label: "Emitir la credencial W3C del lote en ACTA", actor: "acta", optional: true },
+  { key: "credential", label: "Emitir la credencial W3C del lote", actor: "alpha", optional: true },
   { key: "anchor", label: "Anclar la raíz del pasaporte en LotPassport", actor: "cooperativa" },
   { key: "escrow-deploy", label: `Crear el escrow de ${TESTNET_ESCROW_AMOUNT} USDC en Trustless Work`, actor: "importador" },
   { key: "escrow-fund", label: `Depositar ${TESTNET_ESCROW_AMOUNT} USDC de prueba en el escrow`, actor: "importador" },
@@ -140,7 +153,10 @@ export default function DemoPage() {
   }, [address, role]);
 
   const nextIndex = STEPS.findIndex((s) => !state.done[s.key]);
-  const walletIssues = Boolean(address && status?.actaWalletIssuer && address === status.actaWalletIssuer);
+  const ownIssuer = Boolean(status?.credentialIssuer);
+  // Sin emisor propio, la wallet dueña de la API key de ACTA puede emitir en el navegador.
+  const walletIssues = !ownIssuer && Boolean(address && status?.actaWalletIssuer && address === status.actaWalletIssuer);
+  const canIssue = ownIssuer || Boolean(status?.acta) || walletIssues;
   const isMine = (step: Step) => step.actor === role || (step.key === "credential" && walletIssues);
   const finished = nextIndex === -1;
   const started = Boolean(state.lotId);
@@ -251,9 +267,15 @@ export default function DemoPage() {
       hash = result.hash;
       contractId = (result.contractId as string | undefined) ?? contractId;
     }
-    const note = step.key === "credential" ? `Credencial ${String((result as { vcId?: string }).vcId ?? "")} · estado ${String((result as { status?: string }).status ?? "emitida")}` : undefined;
+    const issued = step.key === "credential" ? (result as { credential?: Record<string, unknown>; vcId?: string; status?: string }) : undefined;
+    const note = issued
+      ? issued.credential
+        ? "Firmada por Alpha Pass (did:web, eddsa-jcs-2022). Se verifica contra la raíz que anclas en el paso siguiente."
+        : `Credencial ${String(issued.vcId ?? "")} · estado ${String(issued.status ?? "emitida")}`
+      : undefined;
+    const credential = issued?.credential ?? current.credential;
     const finishedAt = step.key === "release-llegada" ? Date.now() : current.finishedAt;
-    return { ...current, ...tally, contractId, finishedAt, done: { ...current.done, [step.key]: { hash, note } } };
+    return { ...current, ...tally, contractId, finishedAt, credential, done: { ...current.done, [step.key]: { hash, note } } };
   }
 
   /** Corre el paso actual y sigue solo con los pasos que no firma el usuario. */
@@ -263,7 +285,7 @@ export default function DemoPage() {
     for (let i = STEPS.findIndex((s) => !current.done[s.key]); i !== -1 && i < STEPS.length; i++) {
       const step = STEPS[i];
       if (i !== nextIndex && isMine(step)) break;
-      if (step.key === "credential" && status && !status.acta && !walletIssues) break;
+      if (step.key === "credential" && status && !canIssue) break;
       setBusy(step.key);
       try {
         current = await runStep(step, current);
@@ -279,7 +301,7 @@ export default function DemoPage() {
   }
 
   function skipCredential() {
-    save({ ...state, done: { ...state.done, credential: { skipped: true, note: "Omitido: la emisora ACTA no está configurada en este entorno." } } });
+    save({ ...state, done: { ...state.done, credential: { skipped: true, note: "Omitido: no hay emisor de credenciales configurado en este entorno." } } });
   }
 
   function reset() {
@@ -304,7 +326,7 @@ export default function DemoPage() {
   const isDone = (key: string) => Boolean(state.done[key]);
   const stampDefs: Omit<Stamp, "done" | "current">[] = [
     { key: "start", label: "Origen", detail: `${eligible} de 5 parcelas aptas` },
-    { key: "credential", label: "Credencial", detail: "Emitida en ACTA", skipped: Boolean(state.done.credential?.skipped) },
+    { key: "credential", label: "Credencial", detail: state.credential ? "Firmada por Alpha Pass" : "Emitida en ACTA", skipped: Boolean(state.done.credential?.skipped) },
     { key: "anchor", label: "Pasaporte", detail: "Anclado en Stellar" },
     { key: "escrow-fund", label: "Garantía", detail: `${TESTNET_ESCROW_AMOUNT} USDC en escrow` },
     ...MILESTONES.map((m) => ({ key: `release-${m}`, label: MILESTONE_LABEL[m], detail: `${milestoneAmount(TESTNET_ESCROW_AMOUNT, m)} USDC liberados` })),
@@ -315,7 +337,8 @@ export default function DemoPage() {
   const elapsed = state.startedAt ? Math.max(0, ((state.finishedAt ?? Date.now()) - state.startedAt) / 1000) : 0;
   const elapsedText = elapsed >= 60 ? `${Math.floor(elapsed / 60)} min ${Math.round(elapsed % 60)} s` : `${Math.round(elapsed)} s`;
   const sponsoredXlm = (state.sponsoredFee ?? 0) / 1e7;
-  const credentialBlocked = current?.key === "credential" && status && !status.acta && !walletIssues;
+  const credentialBlocked = current?.key === "credential" && status && !canIssue;
+  const verifyHref = state.credential ? `/verificar#vc=${encodeCredential(state.credential)}` : null;
   const missingRequirements = status?.requirements?.[role] ?? [];
   const demoAvailable = Boolean(status && !statusLoading && !statusError && missingRequirements.length === 0);
 
@@ -363,7 +386,7 @@ export default function DemoPage() {
                 <ul>{missingRequirements.map((item) => <li key={item}>{item}</li>)}</ul>
               </div>
             )}
-            {status && <p className={styles.optionalStatus}>ACTA: {status.acta ? "disponible" : "opcional, no configurada"}.</p>}
+            {status && <p className={styles.optionalStatus}>Credenciales: {ownIssuer ? "las firma Alpha Pass (did:web)" : status.acta ? "ACTA" : "opcional, no configurada"}.</p>}
           </section>
 
           <StampPassport lotId={state.lotId} stamps={stamps} released={released} total={TESTNET_ESCROW_AMOUNT} />
@@ -453,10 +476,11 @@ export default function DemoPage() {
                 <button className="btn btn-ghost" type="button" disabled={busy !== null} onClick={skipCredential}>Omitir este paso</button>
               )}
               {state.lotId && <Link className="btn btn-ghost" href={`/lote/${state.lotId}`}>Ver pasaporte público</Link>}
+              {verifyHref && !finished && <a className="btn btn-ghost" href={verifyHref} target="_blank" rel="noopener">Verificar la credencial</a>}
               {(finished || started) && <button className="btn btn-ghost" type="button" disabled={busy !== null} onClick={reset}>Nueva demo</button>}
             </div>
           )}
-          {credentialBlocked && <p className="product-subtitle">La emisora ACTA no está configurada en este entorno. Puedes omitir la credencial y seguir con el resto del flujo.</p>}
+          {credentialBlocked && <p className="product-subtitle">No hay emisor de credenciales configurado en este entorno. Puedes omitir la credencial y seguir con el resto del flujo.</p>}
           {finished && (
             <div className={styles.sealed} role="status">
               <h3>Operación sellada</h3>
@@ -466,6 +490,8 @@ export default function DemoPage() {
               </p>
               <div className="product-inline-actions">
                 {state.lotId && <Link className="btn" href={`/lote/${state.lotId}`}>Ver el pasaporte público</Link>}
+                {verifyHref && <a className="btn btn-ghost" href={verifyHref} target="_blank" rel="noopener">Verificar la credencial</a>}
+                {state.credential && <button className="btn btn-ghost" type="button" onClick={() => downloadCredential(state.credential!, state.lotId)}>Descargar credencial</button>}
                 <button className="btn btn-ghost" type="button" onClick={reset}>Probar con otro rol</button>
               </div>
             </div>

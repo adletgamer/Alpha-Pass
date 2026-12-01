@@ -176,9 +176,16 @@ await topUpUsdc(buyer, "Importador");
 await registerVerifier(verifier);
 await actaIdentity();
 
+// Clave Ed25519 del emisor de credenciales (did:web). Solo firma credenciales: no se fondea.
+if (!process.env.ALPHA_VC_SIGNING_SECRET?.trim()) {
+  saveEnv("ALPHA_VC_SIGNING_SECRET", Keypair.random().secret());
+  step("Emisor de credenciales: clave de firma nueva guardada");
+}
+if (!process.env.ALPHA_DID_WEB_HOST?.trim()) saveEnv("ALPHA_DID_WEB_HOST", "alpha-pass-nine.vercel.app");
+
 console.log("\nCuentas de la casa (direcciones públicas):");
 console.log(`  Cooperativa  ${coop.publicKey()}`);
 console.log(`  Importador   ${buyer.publicKey()}`);
 console.log(`  Verificador  ${verifier.publicKey()}`);
 console.log(`  Patrocinador ${sponsor.publicKey()}`);
-console.log("\nCopia las variables ALPHA_DEMO_*, ALPHA_FEE_SPONSOR_* y ALPHA_ACTA_* de .env.local al entorno de Vercel (sin prefijo NEXT_PUBLIC_).");
+console.log("\nCopia las variables ALPHA_DEMO_*, ALPHA_FEE_SPONSOR_*, ALPHA_VC_*, ALPHA_DID_WEB_HOST y ALPHA_ACTA_* de .env.local (o usa npm run demo:vercel-env) al entorno de Vercel (sin prefijo NEXT_PUBLIC_).");
