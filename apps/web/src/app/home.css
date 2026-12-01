@@ -132,37 +132,6 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--ap-cherry-600);
 }
 
 /* 04 · Cómo funciona */
-.how { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; }
-.how-tabs { display: flex; flex-direction: column; border-top: 1px solid var(--ap-line); }
-.how-tab { display: flex; align-items: baseline; gap: 18px; text-align: left; padding: 22px 4px; border: none; border-bottom: 1px solid var(--ap-line); background: none; cursor: pointer; color: var(--ap-ink-muted); font: 700 1.25rem var(--ap-font-sans); transition: color 200ms ease; }
-.how-tab:hover, .how-tab[aria-selected="true"] { color: var(--ap-green-800); }
-.how-tab[aria-selected="true"] { box-shadow: inset 3px 0 var(--ap-cherry-600); padding-left: 14px; }
-.how-tab[aria-selected="true"] .how-n { color: var(--ap-cherry-600); }
-.how-n { font-size: 0.85rem; font-weight: 500; }
-.how-panel { background: var(--ap-white); border: 1px solid var(--ap-line); border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 22px; min-height: 380px; }
-.how-text { margin: 0; font-size: 1.1rem; }
-.how-visual { background: var(--ap-parchment); border-radius: 12px; padding: 20px; }
-.how-parcels { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; position: relative; }
-.how-parcel { border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; border: 1px solid var(--ap-line); background: var(--ap-white); transition: opacity 250ms ease, background-color 250ms ease; }
-.how-parcel.is-ok { background: var(--ap-green-100); border-color: transparent; color: var(--ap-green-800); }
-.how-parcel.is-alert { background: var(--ap-cherry-100); border-color: transparent; color: var(--ap-cherry-700); }
-.how-parcel.is-out { opacity: 0.45; }
-.how-passport { grid-column: 1 / -1; background: var(--ap-green-800); color: var(--ap-parchment); border-radius: 10px; padding: 14px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 0.95rem; }
-.how-root { font-size: 0.78rem; opacity: 0.85; }
-.how-detail { margin: 0; padding-left: 18px; color: var(--ap-ink-muted); display: flex; flex-direction: column; gap: 6px; }
-.milestone-bar { display: flex; gap: 6px; }
-.milestone-seg { border-radius: 10px; padding: 14px 12px; background: var(--ap-white); border: 1px solid var(--ap-line); display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; min-width: 0; }
-.milestone-seg .mono { font-size: 1.2rem; font-weight: 500; color: var(--ap-green-800); }
-.proof-demo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 0 0 16px; }
-.proof-demo > div { display: grid; gap: 4px; }
-.proof-demo-label { color: var(--ap-ink-muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; }
-.proof-demo strong { color: var(--ap-green-800); font-size: 0.95rem; }
-.how-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; margin-top: auto; border-top: 1px solid var(--ap-line); }
-.how-controls .mono { font-size: 0.8rem; color: var(--ap-ink-muted); }
-.how-controls button { border: none; background: none; color: var(--ap-green-800); font: 700 0.88rem var(--ap-font-sans); cursor: pointer; padding: 8px 0 8px 8px; }
-.how-controls button:hover { text-decoration: underline; }
-@media (max-width: 860px) { .how { grid-template-columns: 1fr; } .how-tab { padding: 16px 4px; font-size: 1.05rem; } }
-@media (max-width: 500px) { .how-panel { padding: 18px; } .milestone-bar { flex-direction: column; } .milestone-seg { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px; } }
 
 /* 05 · Explorador del producto */
 .explorer { position: relative; isolation: isolate; margin-top: 40px; padding: clamp(20px, 3vw, 36px); border-radius: 24px; overflow: hidden; color: var(--ap-parchment); background: var(--ap-green-900); box-shadow: 0 30px 65px -35px rgba(18, 48, 31, 0.55); }

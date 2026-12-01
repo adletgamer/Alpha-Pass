@@ -5,11 +5,12 @@ import { PUBLIC_TESTNET_LOT_PATH } from "@/lib/sample-data";
 import "@/app/home.css";
 import "@/app/home-editorial.css";
 import "@/app/home-intro.css";
+import "@/app/home-journey.css";
 import { homeCopy, type HomeLocale } from "./home-copy";
 import { HomeNav } from "@/components/home/HomeNav";
 import { EntranceIntro } from "@/components/home/EntranceIntro";
 import { HeroScene } from "@/components/home/HeroScene";
-import { HowItWorks } from "@/components/home/HowItWorks";
+import { LotJourney } from "@/components/home/LotJourney";
 import { ProductExplorer } from "@/components/home/ProductExplorer";
 import { PartnerRail } from "@/components/home/PartnerRail";
 import { TechFlow } from "@/components/home/TechFlow";
@@ -73,7 +74,7 @@ export function HomePage({ locale }: { locale: HomeLocale }) {
           <div className="wrap">
             <p className="eyebrow">{copy.how}</p>
             <h2 id="como-title" className="section-title">{copy.howTitle}</h2>
-            <HowItWorks locale={locale} />
+            <LotJourney locale={locale} />
           </div>
         </section>
 
