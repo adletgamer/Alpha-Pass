@@ -86,7 +86,7 @@ Stellar Testnet · Soroban (Rust, soroban-sdk 29) · Trustless Work · W3C VC 2.
 
 Para que cooperativas rurales y verificadores en campo operen sin conocimientos de criptoactivos ni necesidad de adquirir tokens nativos para gas, Alpha Pass implementa tres mecanismos nativos de Stellar:
 
-* **Cuentas patrocinadas sin XLM (`CAP-33` + Polar Wallet):** En el flujo guiado, la plataforma crea la cuenta Stellar del usuario con **0 XLM** de balance, patrocina la reserva base y abre automáticamente la *trustline* de USDC. El usuario solo firma una vez.
+* **Cuentas patrocinadas sin XLM (`CAP-33`) o wallet embebida de Pollar:** En el flujo guiado, la plataforma crea la cuenta Stellar del usuario con **0 XLM** de balance, patrocina la reserva base y abre automáticamente la *trustline* de USDC. El usuario solo firma una vez.
 * **Transacciones patrocinadas (`CAP-15` Fee-Bump):** Cada invocación a `LotPassport` o transferencia de USDC firmada por la cooperativa o el verificador es envuelta en una transacción *fee-bump* pagada por el patrocinador del sistema (`src/lib/server/sponsor.ts`), restringida estrictamente a una lista blanca de operaciones autorizadas.
 * **Retiro a moneda local (`SEP-10` + `SEP-24`):** La cooperativa se autentica mediante `SEP-10` (JWT) contra el anchor y ejecuta el flujo interactivo `SEP-24` enviando sus USDC con el memo asignado para recibir moneda fiduciaria local. Validado contra `testanchor.stellar.org`.
 
@@ -94,7 +94,7 @@ Para que cooperativas rurales y verificadores en campo operen sin conocimientos 
 
 ## Lo que todavía no está
 
-- Emisión ACTA con la API key de la wallet emisora (`ALPHA_ACTA_ISSUER_SECRET`): falta crear esa key en dapp.acta.build. El servidor ya emite y verifica.
+- Revocación de credenciales (Bitstring Status List) y rotación de la clave del did:web.
 - Despliegue de `PremiumSplitter` en Testnet y cliente TypeScript generado. `LotPassport` ya está desplegado en Testnet (ID en `.env.example`).
 - Trustless Work no acepta fee-bump en su API de envío; para el escrow del importador, Alpha Pass cubre la comisión enviando el XLM justo antes de firmar.
 - Retiro SEP-24 completo con liquidación: el anchor de prueba acepta hasta 10 USDC y pide completar su formulario a mano.
@@ -166,7 +166,7 @@ Proyecto construido para **Stellar Codember Perú 2026**:
 | :--- | :--- | :--- | :--- |
 | **Alejandra Cecilia Catacora Vasquez** | `@adletgamer` | **Team Leader Technical** | Arquitectura general del sistema, desarrollo de contratos Soroban (`LotPassport`, `PremiumSplitter`), patrocinio CAP-15/CAP-33 e integraciones on-chain. |
 | **Katya Elizabeth Mango** | `@dammasgo` | **Product, UX/UI & Frontend** | Diseño de producto ReFi/AgTech, experiencia de usuario multi-rol, implementación de interfaz web y estructura del pasaporte público. |
-| **Julio Israel Gonia Castilla** | `@julito0002` | **Full-Stack & Integraciones** | Integración de servicios externos (FAO Whisp, Trustless Work, Polar, SEP-24), endpoints de servidor y validación de pruebas end-to-end. |
+| **Julio Israel Gonia Castilla** | `@julito0002` | **Full-Stack & Integraciones** | Integración de servicios externos (FAO Whisp, Trustless Work, Pollar, SEP-24), endpoints de servidor y validación de pruebas end-to-end. |
 
 ---
 
