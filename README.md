@@ -14,15 +14,25 @@ Alpha Pass organiza evidencia para apoyar la debida diligencia del comprador. No
 
 ## Por qué ahora
 
-La [EUDR](https://environment.ec.europa.eu/topics/forests/deforestation/eu-deforestation-regulation-eudr_en) exige a los operadores cubiertos realizar debida diligencia y presentar una declaración con información del producto, incluida la geolocalización de las parcelas. La fecha de aplicación para operadores y comerciantes grandes y medianos es el **30 de diciembre de 2026**; para la mayoría de los micro y pequeños operadores es el **30 de junio de 2027**. Alpha Pass organiza evidencia por lote para apoyar ese proceso, pero no sustituye la declaración ni las obligaciones del operador.
+La exportación de café desde Latinoamérica hacia Europa enfrenta una doble presión financiera y normativa:
 
-## Qué gana cada parte 
+* **Asfixia de capital de trabajo en origen:** Las cooperativas deben financiar la compra de café pergamino a sus socios meses antes de recibir el pago final del importador, el cual suele liberarse recién contra entrega en puerto de destino.
+* **Entrada en vigor del Reglamento EUDR:** El [Reglamento Europeo sobre Productos Libres de Deforestación (EUDR)](https://environment.ec.europa.eu/topics/forests/deforestation/eu-deforestation-regulation-eudr_en) obliga a los operadores europeos a demostrar que los lotes importados no provienen de tierras deforestadas después del 31 de diciembre de 2020, exigiendo geolocalización precisa (polígonos/coordenadas) de cada parcela:
+  * **30 de diciembre de 2026:** Fecha límite de aplicación para operadores y comerciantes grandes y medianos.
+  * **30 de junio de 2027:** Fecha límite de aplicación para micro y pequeñas empresas.
 
-| Quién | Hoy | Con Alpha Pass |
-| --- | --- | --- |
-| Cooperativa | Cobra después de que llega el contenedor | Cobra el 30% en el acopio, el 50% en el embarque y el 20% en la llegada |
-| Importador | Recibe documentos y datos de origen en distintos formatos | Reserva el pago en escrow y consulta evidencia organizada por lote, contrastable con el pasaporte anclado en Stellar |
-| Productores | El premio se reparte sin trazabilidad | El premio se reparte por sacos con `PremiumSplitter` (contrato probado; falta desplegarlo en Testnet) |
+Hoy, esa información viaja en hojas de cálculo desconectadas y archivos PDF sin integridad criptográfica. **Alpha Pass** convierte cada prueba de origen y logística en un pasaporte digital verificable que desbloquea liquidez por etapas.
+
+## Propuesta de Valor por Actor
+
+| Actor | Modelo Tradicional (Hoy) | Modelo con Alpha Pass |
+| :--- | :--- | :--- |
+| **Cooperativa Cafetalera** | Financia toda la operación y cobra semanas o meses después de que llega el contenedor. | Recibe liquidez escalonada: **30% en acopio**, **50% en embarque** y **20% en entrega** en puerto. |
+| **Importador / Tostador** | Recibe documentos fragmentados en múltiples formatos difíciles de auditar para EUDR. | Fondea un escrow seguro y consulta el pasaporte público del lote anclado en Stellar antes de cada liberación. |
+| **Productores Socios** | Los premios por calidad o sostenibilidad se liquidan de forma opaca y tardía. | Reciben su premio proporcional por número de sacos mediante `PremiumSplitter` en USDC o EURC. |
+| **Verificador / Auditor** | Emite reportes estáticos sin vinculación directa con la liberación financiera. | Firma atestaciones criptográficas secuenciales on-chain que habilitan cada desembolso. |
+
+---
 
 La regla está en el código: cada hito se libera solo si `LotPassport` tiene la atestación firmada de un verificador autorizado y el hito anterior ya se liberó.
 
@@ -74,9 +84,13 @@ Stellar Testnet · Soroban (Rust, soroban-sdk 29) · Trustless Work · W3C VC 2.
 
 ## Sin XLM y con retiro a moneda local
 
-- **Cuentas sin XLM (reservas patrocinadas, CAP-33):** en la demo guiada, Alpha Pass crea la cuenta de la persona con 0 XLM y le abre la trustline de USDC; la persona firma una sola vez.
-- **Fee-bump (CAP-15):** cada transacción que firma la wallet en LotPassport, o un pago de USDC, la paga Alpha Pass. El patrocinador solo paga una lista cerrada de operaciones (`src/lib/server/sponsor.ts`). En Testnet, la cooperativa y el verificador completaron la operación con **0 XLM**.
-- **Retiro SEP-24:** la cooperativa inicia sesión en el anchor con SEP-10, completa su formulario y envía el USDC con el memo indicado. Probado contra `testanchor.stellar.org` (SEP-10, JWT y retiro interactivo).
+Para que cooperativas rurales y verificadores en campo operen sin conocimientos de criptoactivos ni necesidad de adquirir tokens nativos para gas, Alpha Pass implementa tres mecanismos nativos de Stellar:
+
+* **Cuentas patrocinadas sin XLM (`CAP-33` + Polar Wallet):** En el flujo guiado, la plataforma crea la cuenta Stellar del usuario con **0 XLM** de balance, patrocina la reserva base y abre automáticamente la *trustline* de USDC. El usuario solo firma una vez.
+* **Transacciones patrocinadas (`CAP-15` Fee-Bump):** Cada invocación a `LotPassport` o transferencia de USDC firmada por la cooperativa o el verificador es envuelta en una transacción *fee-bump* pagada por el patrocinador del sistema (`src/lib/server/sponsor.ts`), restringida estrictamente a una lista blanca de operaciones autorizadas.
+* **Retiro a moneda local (`SEP-10` + `SEP-24`):** La cooperativa se autentica mediante `SEP-10` (JWT) contra el anchor y ejecuta el flujo interactivo `SEP-24` enviando sus USDC con el memo asignado para recibir moneda fiduciaria local. Validado contra `testanchor.stellar.org`.
+
+---
 
 ## Lo que todavía no está
 
@@ -84,6 +98,18 @@ Stellar Testnet · Soroban (Rust, soroban-sdk 29) · Trustless Work · W3C VC 2.
 - Despliegue de `PremiumSplitter` en Testnet y cliente TypeScript generado. `LotPassport` ya está desplegado en Testnet (ID en `.env.example`).
 - Trustless Work no acepta fee-bump en su API de envío; para el escrow del importador, Alpha Pass cubre la comisión enviando el XLM justo antes de firmar.
 - Retiro SEP-24 completo con liquidación: el anchor de prueba acepta hasta 10 USDC y pide completar su formulario a mano.
+
+## Equipo — `Unknown_0x`
+
+Proyecto construido para **Stellar Codember Perú 2026**:
+
+| Integrante | GitHub / Handle | Rol | Contribuciones Clave |
+| :--- | :--- | :--- | :--- |
+| **Alejandra Cecilia Catacora Vasquez** | `@adletgamer` | **Team Leader Technical** | Arquitectura general del sistema, desarrollo de contratos Soroban (`LotPassport`, `PremiumSplitter`), patrocinio CAP-15/CAP-33 e integraciones on-chain. |
+| **Katya Elizabeth Mango** | `@dammasgo` | **Product, UX/UI & Frontend** | Diseño de producto ReFi/AgTech, experiencia de usuario multi-rol, implementación de interfaz web y estructura del pasaporte público. |
+| **Julio Israel Gonia Castilla** | `@julito0002` | **Full-Stack & Integraciones** | Integración de servicios externos (FAO Whisp, Trustless Work, Polar, SEP-24), endpoints de servidor y validación de pruebas end-to-end. |
+
+---
 
 ## Licencia
 
