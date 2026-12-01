@@ -86,7 +86,7 @@ Stellar Testnet · Soroban (Rust, soroban-sdk 29) · Trustless Work · W3C VC 2.
 
 Para que cooperativas rurales y verificadores en campo operen sin conocimientos de criptoactivos ni necesidad de adquirir tokens nativos para gas, Alpha Pass implementa tres mecanismos nativos de Stellar:
 
-* **Cuentas patrocinadas sin XLM (`CAP-33` + Polar Wallet):** En el flujo guiado, la plataforma crea la cuenta Stellar del usuario con **0 XLM** de balance, patrocina la reserva base y abre automáticamente la *trustline* de USDC. El usuario solo firma una vez.
+* **Cuentas patrocinadas sin XLM (`CAP-33`) o wallet embebida de Pollar:** En el flujo guiado, la plataforma crea la cuenta Stellar del usuario con **0 XLM** de balance, patrocina la reserva base y abre automáticamente la *trustline* de USDC. El usuario solo firma una vez.
 * **Transacciones patrocinadas (`CAP-15` Fee-Bump):** Cada invocación a `LotPassport` o transferencia de USDC firmada por la cooperativa o el verificador es envuelta en una transacción *fee-bump* pagada por el patrocinador del sistema (`src/lib/server/sponsor.ts`), restringida estrictamente a una lista blanca de operaciones autorizadas.
 * **Retiro a moneda local (`SEP-10` + `SEP-24`):** La cooperativa se autentica mediante `SEP-10` (JWT) contra el anchor y ejecuta el flujo interactivo `SEP-24` enviando sus USDC con el memo asignado para recibir moneda fiduciaria local. Validado contra `testanchor.stellar.org`.
 
@@ -94,10 +94,69 @@ Para que cooperativas rurales y verificadores en campo operen sin conocimientos 
 
 ## Lo que todavía no está
 
-- Emisión ACTA con la API key de la wallet emisora (`ALPHA_ACTA_ISSUER_SECRET`): falta crear esa key en dapp.acta.build. El servidor ya emite y verifica.
+- Revocación de credenciales (Bitstring Status List) y rotación de la clave del did:web.
 - Despliegue de `PremiumSplitter` en Testnet y cliente TypeScript generado. `LotPassport` ya está desplegado en Testnet (ID en `.env.example`).
 - Trustless Work no acepta fee-bump en su API de envío; para el escrow del importador, Alpha Pass cubre la comisión enviando el XLM justo antes de firmar.
 - Retiro SEP-24 completo con liquidación: el anchor de prueba acepta hasta 10 USDC y pide completar su formulario a mano.
+
+## Decisión de esta fase: sin escrow propio
+
+En esta fase Alpha Pass usa el escrow de Trustless Work y **no construye uno propio**. El valor del producto está en la evidencia por lote y en la atestación, no en custodiar fondos. Un escrow propio exigiría auditoría, mantenimiento y posible revisión legal, y un error de autorización o de estados podría significar pérdida real de fondos.
+
+El esfuerzo se concentra en dos piezas: `LotPassport` y el gate.
+
+### LotPassport: la pieza crítica
+
+`LotPassport` es la fuente de verdad de la que depende cada liberación. Si responde "atestado" por error, se aprueba un pago indebido. Antes de mainnet debe estar revisado y probado en estos puntos:
+
+- Cada función de atestar y revocar exige la firma del rol correcto.
+- No se puede reinicializar ni cambiar al administrador después del despliegue.
+- `is_attested` devuelve `false` para una atestación revocada o inexistente.
+- Los hitos solo se atestan en orden.
+- Está definido quién puede actualizar el contrato y cómo se limita ese poder.
+- La vigencia (TTL) de los datos se renueva, para que un lote no aparezca como no atestado por expiración.
+- Emite un evento por cada atestación y revocación.
+- Las pruebas cubren los rechazos (sin permiso, lote inexistente, revocado, hito fuera de orden), no solo el caso feliz.
+- La interfaz de `is_attested` se mantiene estable.
+
+### Gate: definición mínima
+
+El gate es un contrato pequeño que **no custodia fondos**. Su única función es decidir cuándo se aprueba un hito:
+
+1. Recibe el lote y el escrow.
+2. Consulta `LotPassport.is_attested`. Si devuelve `false`, la transacción falla.
+3. Si devuelve `true`, aprueba el hito en el escrow de Trustless Work y emite un evento.
+4. Tiene pausa de emergencia (pausar es fácil; reanudar requiere varias firmas).
+
+**Estado: por validar.** Depende de que Trustless Work acepte la dirección de un contrato como aprobador de hitos y de si se puede cambiar el aprobador en escrows ya creados. Se confirma con un spike en Testnet antes de diseñar más.
+
+### Límite conocido del MVP
+
+Trustless Work no puede llamar a `LotPassport` desde su contrato. En el MVP, la cuenta de Alpha Pass es la aprobadora de hitos del escrow y solo aprueba si `is_attested` devuelve `true`. La verificación es pública y auditable en la cadena, pero la aprobación depende de esa cuenta de servicio. El gate la reemplaza por una regla en código si Trustless Work lo permite.
+
+### Registro de auditoría (por implementar)
+
+La cadena es la fuente de verdad. Alpha Pass guarda además una copia propia, porque los nodos no conservan los eventos para siempre y los intentos rechazados no dejan rastro en la cadena.
+
+Se registra por lote:
+
+- Eventos de `LotPassport` (atestación y revocación) con el hash de la transacción.
+- Cada aprobación de hito: escrow, hito, hash de la transacción y el resultado de `is_attested` leído justo antes, con el ledger consultado.
+- Intentos rechazados (por ejemplo, liberación sin atestación o con el escrow de otro lote), con fecha y motivo.
+- ID y versión de los contratos vigentes en cada momento.
+- Cambios posteriores, como revocaciones.
+
+No se guardan en la cadena datos personales ni comerciales sensibles, solo identificadores y raíces Merkle. Si la base y la cadena difieren, manda la cadena. Con el gate, este registro pasa a ser una copia de lo que la cadena ya prueba.
+
+### Cuándo reconsiderar un escrow propio
+
+Solo si ocurre alguno de estos casos:
+
+- Se necesitan varios hitos con reglas distintas, disputas o comisiones que Trustless Work no soporta.
+- Trustless Work no acepta un contrato como aprobador y esa dependencia se vuelve inaceptable.
+- El volumen justifica el costo de auditoría y mantenimiento.
+
+Si se da ese paso, `LotPassport` y el registro de auditoría se reutilizan.
 
 ## Equipo — `Unknown_0x`
 
@@ -107,7 +166,7 @@ Proyecto construido para **Stellar Codember Perú 2026**:
 | :--- | :--- | :--- | :--- |
 | **Alejandra Cecilia Catacora Vasquez** | `@adletgamer` | **Team Leader Technical** | Arquitectura general del sistema, desarrollo de contratos Soroban (`LotPassport`, `PremiumSplitter`), patrocinio CAP-15/CAP-33 e integraciones on-chain. |
 | **Katya Elizabeth Mango** | `@dammasgo` | **Product, UX/UI & Frontend** | Diseño de producto ReFi/AgTech, experiencia de usuario multi-rol, implementación de interfaz web y estructura del pasaporte público. |
-| **Julio Israel Gonia Castilla** | `@julito0002` | **Full-Stack & Integraciones** | Integración de servicios externos (FAO Whisp, Trustless Work, Polar, SEP-24), endpoints de servidor y validación de pruebas end-to-end. |
+| **Julio Israel Gonia Castilla** | `@julito0002` | **Full-Stack & Integraciones** | Integración de servicios externos (FAO Whisp, Trustless Work, Pollar, SEP-24), endpoints de servidor y validación de pruebas end-to-end. |
 
 ---
 
