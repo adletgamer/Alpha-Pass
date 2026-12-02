@@ -97,7 +97,7 @@ Para que cooperativas rurales y verificadores en campo operen sin conocimientos 
 - Revocación de credenciales (Bitstring Status List) y rotación de la clave del did:web.
 - Despliegue de `PremiumSplitter` en Testnet y cliente TypeScript generado. `LotPassport` ya está desplegado en Testnet (ID en `.env.example`).
 - Trustless Work no acepta fee-bump en su API de envío; para el escrow del importador, Alpha Pass cubre la comisión enviando el XLM justo antes de firmar.
-- Retiro SEP-24 completo con liquidación: el anchor de prueba acepta hasta 10 USDC y pide completar su formulario a mano.
+- Retiro SEP-24 completo con liquidación: el anchor(Versotek) de prueba acepta hasta 10 USDC y pide completar su formulario a mano.
 
 ## Decisión de esta fase: sin escrow propio
 
