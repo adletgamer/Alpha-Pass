@@ -175,19 +175,30 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--ap-cherry-600);
 
 /* Ecosistema de integración */
 .ecosystem-band { background: var(--ap-paper); border-top: 1px solid var(--ap-line); border-bottom: 1px solid var(--ap-line); }
-.partners { margin-top: 44px; }
-.partners-header { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--ap-line); color: var(--ap-green-800); font-size: 0.71rem; letter-spacing: 0.09em; }
-.partner-track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 16px 0 0; padding: 0; list-style: none; }
-.partner-card { position: relative; min-height: 280px; display: flex; flex-direction: column; gap: 24px; overflow: hidden; padding: 24px; border: 1px solid var(--ap-line); border-radius: 16px; background: var(--ap-white); box-shadow: 0 15px 32px -28px rgba(18, 48, 31, 0.45); }
-.partner-card::after { content: ""; position: absolute; right: -70px; top: -70px; width: 190px; height: 190px; border: 1px solid rgba(31, 77, 58, 0.13); border-radius: 50%; box-shadow: 0 0 0 20px rgba(31, 77, 58, 0.025), 0 0 0 48px rgba(31, 77, 58, 0.025); pointer-events: none; }
-.partner-card-top { display: flex; align-items: flex-start; justify-content: space-between; color: var(--ap-green-800); }
-.partner-card-top .mono { font-size: 0.75rem; }
-.partner-card-top svg { width: 48px; height: 48px; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.partner-card h3 { margin: 0; font-size: clamp(1.35rem, 2vw, 1.8rem); line-height: 1.1; color: var(--ap-green-900); }
-.partner-role { margin: 8px 0 0; color: var(--ap-cherry-700); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
-.partner-description { margin: auto 0 0; max-width: 30ch; color: var(--ap-ink-muted); font-size: 0.92rem; }
-.partner-controls { display: none; }
-@media (max-width: 760px) { .partners-header { font-size: 0.61rem; } .partners-header span:last-child { text-align: right; } .partner-track { position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 12px; } .partner-track::-webkit-scrollbar { display: none; } .partner-card { flex: 0 0 min(82vw, 360px); min-height: 270px; scroll-snap-align: start; } .partner-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; } .partner-controls .mono { font-size: 0.78rem; color: var(--ap-green-800); } .partner-controls > div { display: flex; gap: 8px; } .partner-controls button { width: 44px; height: 44px; border: 1px solid var(--ap-green-800); border-radius: 50%; background: var(--ap-white); color: var(--ap-green-800); font-size: 1.2rem; cursor: pointer; } .partner-controls button:disabled { opacity: 0.35; cursor: default; } }
+/* Integraciones: cuatro tarjetas unidas por la etapa que resuelven (acceso → origen → evidencia → pago). */
+.partners { --line: rgba(31, 77, 58, 0.18); position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 44px 0 0; padding: 0; list-style: none; }
+.partners::before { content: ""; position: absolute; left: 24px; right: 24px; top: 39px; height: 2px; background: repeating-linear-gradient(90deg, var(--line) 0 8px, transparent 8px 14px); }
+.partner-card { --c: var(--ap-green-800); --tint: var(--ap-green-100); position: relative; display: flex; flex-direction: column; gap: 18px; padding: 24px; border: 1px solid var(--ap-line); border-radius: 18px; background: var(--ap-white); box-shadow: 0 15px 32px -28px rgba(18, 48, 31, 0.45); transition: transform 300ms ease, box-shadow 300ms ease, border-color 300ms ease; }
+.partner-card[data-key="pollar"] { --c: #2f5f8a; --tint: #e7f1fb; }
+.partner-card[data-key="acta"] { --c: var(--ap-cherry-700); --tint: var(--ap-cherry-100); }
+.partner-card[data-key="trustless"] { --c: var(--ap-green-900); --tint: #e8eee9; }
+.partner-card:hover { transform: translateY(-4px); border-color: var(--c); box-shadow: 0 24px 40px -30px var(--c); }
+.partner-card-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.partner-stage { padding: 5px 12px; border-radius: 999px; font: 700 0.7rem var(--ap-font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: var(--c); }
+.partner-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; color: var(--c); background: var(--tint); }
+.partner-icon svg { width: 32px; height: 32px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.partner-card h3 { margin: 0; font-size: clamp(1.3rem, 1.8vw, 1.65rem); line-height: 1.1; color: var(--ap-green-900); }
+.partner-role { margin: 6px 0 0; color: var(--c); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.partner-description { margin: 0; color: var(--ap-ink-muted); font-size: 0.92rem; line-height: 1.5; }
+.partner-use { margin: auto 0 0; padding-top: 14px; border-top: 1px dashed var(--ap-line); color: var(--ap-ink); font-size: 0.85rem; font-weight: 600; line-height: 1.45; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .partner-card { animation: partnerIn linear both; animation-timeline: view(); animation-range: entry 10% cover 30%; }
+  }
+}
+@keyframes partnerIn { from { opacity: 0; transform: translateY(28px); } }
+@media (max-width: 1020px) { .partners { grid-template-columns: repeat(2, minmax(0, 1fr)); } .partners::before { display: none; } }
+@media (max-width: 560px) { .partners { grid-template-columns: minmax(0, 1fr); gap: 12px; } .partner-card { padding: 20px; } }
 
 /* 06 · Tecnología */
 .tech { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px; align-items: stretch; }
