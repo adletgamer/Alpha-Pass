@@ -148,6 +148,17 @@ Se registra por lote:
 
 No se guardan en la cadena datos personales ni comerciales sensibles, solo identificadores y raíces Merkle. Si la base y la cadena difieren, manda la cadena. Con el gate, este registro pasa a ser una copia de lo que la cadena ya prueba.
 
+
+## Decisión de esta fase: sin escrow propio
+
+Alpha Pass usa el escrow de Trustless Work y no construye uno propio. El valor del producto está en la evidencia por lote y en la atestación, no en custodiar fondos. Un escrow propio exigiría auditoría, mantenimiento y posible revisión legal, y un error podría significar pérdida real de fondos. El esfuerzo se concentra en `LotPassport`, la pieza crítica, y en un contrato "gate".
+
+**Límite conocido del MVP.** Trustless Work no puede llamar a `LotPassport` desde su contrato. Hoy la cuenta aprobadora de Alpha Pass firma la aprobación y la liberación en el servidor, solo si `is_attested` devuelve `true`. La verificación es pública y auditable en la cadena, pero la aprobación depende de esa cuenta de servicio.
+
+**Siguiente paso: gate.** Contrato que no custodia fondos: consulta `is_attested`, aprueba el hito si es `true` y tiene pausa de emergencia. Por validar en Testnet: que Trustless Work acepte un contrato como aprobador y que permita cambiarlo en escrows ya creados.
+
+**Antes de mainnet.** Revisar `LotPassport`, poner multifirma en las cuentas aprobadora y administradora, y quitar la autorización automática de verificadores de `/testnet`. Cuentas, riesgos y registro de auditoría: [docs/INTEGRACIONES.md](docs/INTEGRACIONES.md#cuentas-de-servicio).
+
 ### Cuándo reconsiderar un escrow propio
 
 Solo si ocurre alguno de estos casos:
