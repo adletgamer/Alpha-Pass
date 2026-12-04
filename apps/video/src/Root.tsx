@@ -6,6 +6,7 @@ import { S02_DURATION, S02Problema } from "./sections/S02Problema";
 import { S03_DURATION, S03Idea } from "./sections/S03Idea";
 import { S04_DURATION, S04Demo } from "./sections/S04Demo";
 import { S05_DURATION, S05Stellar } from "./sections/S05Stellar";
+import { S06_DURATION, S06Modelo } from "./sections/S06Modelo";
 import { SectionCard } from "./components/SectionCard";
 import { LowerThird } from "./components/LowerThird";
 import { ScreenStage } from "./components/ScreenStage";
@@ -15,6 +16,7 @@ export const RemotionRoot: React.FC = () => (
   <>
     <Composition id="S01-Apertura" component={S01Apertura} durationInFrames={S01_DURATION} fps={FPS} width={WIDTH} height={HEIGHT}
       defaultProps={{ name: "[Tu nombre]", role: "[Tu rol] · Alpha Pass" }} />
+    <Composition id="S06-Modelo" component={S06Modelo} durationInFrames={S06_DURATION} fps={FPS} width={WIDTH} height={HEIGHT} defaultProps={{}} />
     <Composition id="S05-Stellar" component={S05Stellar} durationInFrames={S05_DURATION} fps={FPS} width={WIDTH} height={HEIGHT} defaultProps={{}} />
     <Composition id="S04-Demo" component={S04Demo} durationInFrames={S04_DURATION} fps={FPS} width={WIDTH} height={HEIGHT} defaultProps={{}} />
     <Composition id="S03-Idea" component={S03Idea} durationInFrames={S03_DURATION} fps={FPS} width={WIDTH} height={HEIGHT} defaultProps={{}} />
