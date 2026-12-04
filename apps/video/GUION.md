@@ -23,7 +23,7 @@ Una cooperativa de Jaén hace todo bien y aun así espera meses para cobrar, por
 | 3 | **La idea: el dinero solo se mueve con prueba** | Explicar el producto en una frase, con tres actores y tres hitos | Tarjeta de sección y el recorrido del lote del home | 0:50–1:10 |
 | 4 | **La demo: un lote de principio a fin** | Probar que funciona, en la app real | Pantalla de `/demo` con la cámara en burbuja, acercamientos y señalamientos | 1:10–2:20 |
 | 5 | **Por qué Stellar** | Lo que hace posible la experiencia: 0 XLM para el usuario, entrar con correo, escrow y contrato propio | Cámara, cifras animadas y las integraciones apiladas sobre Stellar | 2:22–2:42 |
-| 6 | **El modelo: confianza que se puede pagar** | Cómo gana Alpha Pass: 1 % por hito liberado, que paga el importador, y 0 % para la cooperativa | Cámara y una cifra grande | 2:40–3:00 |
+| 6 | **El modelo: confianza que se puede pagar** | Cómo gana Alpha Pass: 1 % por hito liberado, que paga el importador, y 0 % para la cooperativa | Cámara, una cifra grande y la comparación con la carta de crédito | 2:42–3:06 |
 | 7 | **Cierre: volver al lote** | Cerrar el círculo con la cooperativa del inicio y una invitación clara | Cámara, tarjeta final con el enlace | 3:00–3:15 |
 
 ### Recorrido de la demo (sección 4)
@@ -216,3 +216,37 @@ No decimos "ni siquiera Alpha Pass" sobre el escrow. En el MVP, la cuenta de Alp
 
 - "En segundos" y "menos de un centavo" son ciertos para Stellar: un ledger cierra cada 5 s aproximadamente y la comisión base es de 0,00001 XLM. No damos una cifra exacta en dólares.
 - Las comisiones de la cooperativa las paga la cuenta de Alpha Pass; por eso decimos "que pone Alpha Pass".
+
+---
+
+## Sección 6 · El modelo: confianza que se puede pagar
+
+**Propósito:** que el jurado entienda en una pasada cómo gana dinero Alpha Pass, y que el cobro está atado a la misma regla del producto: si no hay prueba, no hay pago y no hay comisión.
+**Duración:** unos 24 s (≈ 65 palabras).
+**Tono:** concreto, de negocio. Cifras dichas con calma, una por frase.
+
+### Guion
+
+| Tiempo | Voz | Imagen |
+| --- | --- | --- |
+| 2:42–2:46 | *(a cámara)* ¿Y cómo gana Alpha Pass? Solo cuando el dinero se mueve con prueba. | Cámara, plano medio. |
+| 2:46–2:56 | *(voz en off)* Cobramos el uno por ciento de cada hito liberado. Lo paga el importador, con un tope de mil quinientos dólares por lote. La cooperativa paga cero. Y si un hito no tiene prueba… no cobramos. | Un "1 %" grande que se reparte en los tres hitos (0,3 · 0,5 · 0,2). Etiquetas: "Paga el importador", "Tope US$1.500 por lote" y "Cooperativa · 0 %". Un hito sin firma queda gris con "US$0". |
+| 2:56–3:02 | Hoy, una carta de crédito cuesta hasta uno y medio por ciento, y no prueba nada del origen. | Dos barras: carta de crédito (0,5–1,5 %, "sin prueba del lote") y Alpha Pass (1 % + 0,3 % del escrow, "con la prueba del lote"). |
+| 3:02–3:06 | Lo verificable se puede pagar. | Tarjeta: "Lo verificable se puede pagar, financiar y asegurar." |
+
+### Notas para grabar
+
+- "La cooperativa paga cero" va con una pausa antes. Es la frase que más pesa para el jurado de impacto.
+- "No cobramos" se dice casi sonriendo: es la misma regla del producto aplicada a nosotros.
+- No digas "aseguramos tu pago" ni "pago garantizado". Alpha Pass no es una aseguradora (ver `docs/MODELO-NEGOCIO.md`).
+
+### Por qué funciona
+
+- El modelo repite la frase del video: también nuestro ingreso depende de la prueba.
+- Las cifras son pocas y comparables con algo que el importador ya paga hoy.
+- Cierra con una idea más grande (financiar, asegurar) sin prometer lo que el MVP no hace.
+
+### Precisión
+
+- Es una **hipótesis comercial** (`docs/MODELO-NEGOCIO.md`): 1 % por hito liberado (0,3 + 0,5 + 0,2), mínimo US$150 y tope US$1.500 por lote, pagado por el importador. El 0,3 % de Trustless Work se muestra aparte.
+- La carta de crédito cuesta de 0,5 % a 1,5 % del valor, más cargos por enmiendas. Decimos "hasta uno y medio por ciento".
