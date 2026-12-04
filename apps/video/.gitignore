@@ -1,0 +1,6 @@
+node_modules/
+out/
+# Grabaciones de cámara, pantalla y voz: pesan demasiado para Git.
+recordings/
+# whisper.cpp y sus modelos se instalan con npm run whisper:setup.
+whisper/
