@@ -1,0 +1,177 @@
+[
+  {
+    "text": "Hoy",
+    "startMs": 150,
+    "endMs": 240,
+    "timestampMs": null,
+    "confidence": 0.520524
+  },
+  {
+    "text": " pagar",
+    "startMs": 240,
+    "endMs": 650,
+    "timestampMs": null,
+    "confidence": 0.817476
+  },
+  {
+    "text": " un",
+    "startMs": 650,
+    "endMs": 810,
+    "timestampMs": null,
+    "confidence": 0.972163
+  },
+  {
+    "text": " contender",
+    "startMs": 810,
+    "endMs": 1540,
+    "timestampMs": null,
+    "confidence": 0.934718
+  },
+  {
+    "text": " de",
+    "startMs": 1540,
+    "endMs": 1700,
+    "timestampMs": null,
+    "confidence": 0.976141
+  },
+  {
+    "text": " café",
+    "startMs": 1700,
+    "endMs": 2110,
+    "timestampMs": null,
+    "confidence": 0.606163
+  },
+  {
+    "text": " a",
+    "startMs": 2110,
+    "endMs": 2190,
+    "timestampMs": null,
+    "confidence": 0.945547
+  },
+  {
+    "text": " diez",
+    "startMs": 2190,
+    "endMs": 2510,
+    "timestampMs": null,
+    "confidence": 0.251351
+  },
+  {
+    "text": " mil",
+    "startMs": 2510,
+    "endMs": 2750,
+    "timestampMs": null,
+    "confidence": 0.953298
+  },
+  {
+    "text": " kilómetros",
+    "startMs": 2750,
+    "endMs": 3640,
+    "timestampMs": null,
+    "confidence": 0.788668
+  },
+  {
+    "text": " es",
+    "startMs": 3640,
+    "endMs": 3810,
+    "timestampMs": null,
+    "confidence": 0.798949
+  },
+  {
+    "text": " un",
+    "startMs": 3810,
+    "endMs": 3960,
+    "timestampMs": null,
+    "confidence": 0.995444
+  },
+  {
+    "text": " acto",
+    "startMs": 3960,
+    "endMs": 4280,
+    "timestampMs": null,
+    "confidence": 0.990935
+  },
+  {
+    "text": " de",
+    "startMs": 4280,
+    "endMs": 4440,
+    "timestampMs": null,
+    "confidence": 0.961355
+  },
+  {
+    "text": " fe.",
+    "startMs": 4440,
+    "endMs": 4720,
+    "timestampMs": null,
+    "confidence": 0.949041
+  },
+  {
+    "text": " Con",
+    "startMs": 4720,
+    "endMs": 5080,
+    "timestampMs": null,
+    "confidence": 0.978567
+  },
+  {
+    "text": " Alpha",
+    "startMs": 5080,
+    "endMs": 5520,
+    "timestampMs": null,
+    "confidence": 0.630435
+  },
+  {
+    "text": " Pass,",
+    "startMs": 5520,
+    "endMs": 6130,
+    "timestampMs": null,
+    "confidence": 0.991428
+  },
+  {
+    "text": " el",
+    "startMs": 6130,
+    "endMs": 6330,
+    "timestampMs": null,
+    "confidence": 0.937888
+  },
+  {
+    "text": " dinero",
+    "startMs": 6330,
+    "endMs": 6940,
+    "timestampMs": null,
+    "confidence": 0.995788
+  },
+  {
+    "text": " solo",
+    "startMs": 6940,
+    "endMs": 7350,
+    "timestampMs": null,
+    "confidence": 0.989151
+  },
+  {
+    "text": " se",
+    "startMs": 7350,
+    "endMs": 7550,
+    "timestampMs": null,
+    "confidence": 0.383421
+  },
+  {
+    "text": " mueve",
+    "startMs": 7550,
+    "endMs": 8050,
+    "timestampMs": null,
+    "confidence": 0.819883
+  },
+  {
+    "text": " con",
+    "startMs": 8050,
+    "endMs": 8350,
+    "timestampMs": null,
+    "confidence": 0.99008
+  },
+  {
+    "text": " prueba.",
+    "startMs": 8350,
+    "endMs": 9360,
+    "timestampMs": null,
+    "confidence": 0.734299
+  }
+]
