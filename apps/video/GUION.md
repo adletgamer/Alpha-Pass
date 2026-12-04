@@ -132,3 +132,54 @@ Una cooperativa de Jaén hace todo bien y aun así espera meses para cobrar, por
 - Resuelve exactamente la imagen anterior: el dinero estaba quieto y ahora se mueve, pero solo con prueba.
 - Presenta a los tres actores en un solo dibujo, antes de verlos en la app real.
 - La frase central se dice una vez en cámara y se ve escrita. Es la que tiene que recordar el jurado.
+
+---
+
+## Sección 4 · La demo: un lote de principio a fin
+
+**Propósito:** probar que todo lo anterior funciona, en la app real y en Stellar Testnet. Quien mira tiene que ver el momento en que el pago sin prueba rebota.
+**Duración:** unos 70 s (≈ 165 palabras). La grabación real dura más; en el montaje se aceleran las esperas de la red.
+**Formato:** pantalla de `/demo` dentro de un navegador limpio, tu cámara en una burbuja abajo a la derecha, acercamientos y señalamientos sobre la interfaz.
+**Rol que grabas:** **Cooperativa.** Es la protagonista de la historia, y con ese rol solo firmas una vez: el anclaje. Lo demás lo firman las cuentas de prueba de Alpha Pass.
+
+### Guion
+
+| Tiempo | Voz | Pantalla y montaje |
+| --- | --- | --- |
+| 1:12–1:22 | Esto es Alpha Pass, funcionando en Stellar. Entro como la cooperativa, con mi correo. Sin extensiones, sin frase semilla y sin comprar ni un XLM: las comisiones las paga Alpha Pass. | Rol **Cooperativa** → **Entrar con correo** → código → **Preparar mi wallet**. Rótulo animado: "0 XLM". El panel "Quién hace qué" marca a la cooperativa. |
+| 1:22–1:34 | Primero, Whisp, de la FAO, revisa las cinco parcelas con datos satelitales. ¿Se acuerdan de Chontalí? Tiene una alerta… y queda fuera. El lote sale con sesenta sacos. | **Continuar: evaluar las 5 parcelas.** Acercamiento al pasaporte: "4 de 5 parcelas aptas". Señalamiento: "Chontalí · alerta". |
+| 1:34–1:42 | Alpha Pass firma la credencial del lote, y yo anclo su huella en Stellar con una sola firma. | **Firmar: anclar la raíz del pasaporte.** Se ve la confirmación de Pollar. Sello "Pasaporte · anclado en Stellar". |
+| 1:42–1:48 | Ahora el importador deposita ciento cincuenta USDC en un escrow. | **Continuar.** Acercamiento al sello "Garantía · 150 USDC en escrow". |
+| 1:48–2:00 | Y aquí viene lo importante. Intentamos liberar el pago del acopio… sin prueba. *(pausa)* Rechazado. Sin la firma del verificador, el dinero no se mueve. | **Congelamos la imagen** sobre el paso "Intentar liberar el acopio sin prueba" (✕). Sello rojo animado: "Rechazado · 409". Corte a tu cámara para "Rechazado". |
+| 2:00–2:10 | El verificador firma el acopio… y llegan cuarenta y cinco USDC. Después el embarque. Después la llegada. | Montaje acelerado de los tres hitos. Contador animado: +45 → +120 → +150 USDC. "Operación sellada". |
+| 2:10–2:22 | Y al final, cualquiera, un comprador, un auditor o un jurado, puede comprobar la credencial del lote. Cuatro chequeos, todos en verde. | **Verificar la credencial** → `/verificar`. Los cuatro chequeos aparecen uno a uno; "Credencial válida". |
+
+### Plan de grabación (pantalla)
+
+**Antes de grabar**
+- Navegador en una ventana limpia: sin marcadores, sin otras pestañas, sin extensiones visibles. Zoom al 125 %.
+- OBS a 1920×1080 y 30 fps, capturando solo la ventana del navegador.
+- Notificaciones de Windows desactivadas (modo "No molestar").
+- Usa un correo que no hayas usado en la demo: así empiezas con una wallet nueva, en 0 XLM.
+- Abre el correo en el celular para tener el código de Pollar a mano.
+
+**Toma única, sin cortar:**
+1. `alpha-pass-nine.vercel.app/demo`. Elige **Cooperativa**.
+2. **Entrar con correo** → escribe el correo → pega el código.
+3. **Preparar mi wallet**, y espera el mensaje "Tu wallet está lista".
+4. **Continuar: evaluar las 5 parcelas con Whisp (FAO).** Espera a que pare en tu firma.
+5. **Firmar: anclar la raíz del pasaporte en LotPassport** → confirma en Pollar.
+6. **Continuar.** Corre solo el resto: escrow, intento sin prueba, firmas y liberaciones (1 a 2 minutos). No toques nada; mueve el mouse lo mínimo.
+7. En "Operación sellada", **Verificar la credencial**. Se abre `/verificar` en otra pestaña. Espera a que salgan los cuatro chequeos.
+
+**Después:** guarda el archivo como `recordings/04-demo-pantalla.mp4`. Los acercamientos, señalamientos, sellos y contadores los agrego yo en el montaje, sobre tu grabación.
+
+### Notas para la voz
+
+- Esta sección se graba como voz en off, mirando la pantalla grabada, no a cámara. Solo "Rechazado" va a cámara.
+- "Y aquí viene lo importante" baja el ritmo: es el clímax del video.
+- No digas "blockchain" ni "smart contract". Basta con "Stellar".
+
+### Precisión
+
+No decimos "ni siquiera Alpha Pass" sobre el escrow. En el MVP, la cuenta de Alpha Pass es la aprobadora y solo aprueba si LotPassport confirma la atestación. La regla vive en nuestro servidor, no en el contrato del escrow. Lo exacto es "sin la firma del verificador, el dinero no se mueve".
