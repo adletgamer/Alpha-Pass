@@ -1,0 +1,121 @@
+// Presentación con demo: la toma de Alejandra (4 dic. 2026), cortada frase por frase y montada
+// sobre las diapositivas del artifact y la demo real de la sección 4.
+// La toma vive en public/recordings/presentacion/ (fuera de Git):
+//   cam.mp4      → el círculo de cámara recortado de la grabación de pantalla, con su audio
+//   slides/*.png → las diapositivas exportadas a 1920×1080
+import { AbsoluteFill, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
+import { S04Demo } from "./sections/S04Demo";
+import { color, FPS, mono, sans } from "./theme";
+
+const CAM = "recordings/presentacion/cam.mp4";
+const slide = (n: string) => `recordings/presentacion/slides/${n}.png`;
+const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+
+/** Lo que se ve mientras habla: cámara grande, una diapositiva o la demo desde un cuadro dado. */
+type Visual = { kind: "cam" } | { kind: "slide"; src: string } | { kind: "demo"; from: number };
+/** Un corte de la toma: desde/hasta en segundos de la grabación original. */
+export type Cut = { from: number; to: number; visual: Visual; name?: boolean };
+
+export const CUTS: Cut[] = [
+  // 1 · Apertura a cámara
+  { from: 1.9, to: 14.3, visual: { kind: "cam" } }, // Hoy un contenedor… para cobrar.
+  { from: 14.3, to: 21.18, visual: { kind: "cam" }, name: true }, // Yo soy Alejandra Catacora…
+  { from: 21.18, to: 25.7, visual: { kind: "slide", src: slide("01-cover") } }, // Nuestra regla es simple…
+  // 2 · La demo (cuadros de S04)
+  { from: 27.35, to: 30.14, visual: { kind: "demo", from: 0 } }, // Entonces ahora vamos a verlo…
+  { from: 30.14, to: 37.22, visual: { kind: "demo", from: 60 } }, // Entro como cooperativa…
+  { from: 37.22, to: 51.58, visual: { kind: "demo", from: 240 } }, // Whisp… 58 sacos.
+  { from: 51.58, to: 56.18, visual: { kind: "demo", from: 700 } }, // Con una sola firma…
+  { from: 56.56, to: 62.18, visual: { kind: "demo", from: 900 } }, // El importador deposita 150 USDC…
+  { from: 62.18, to: 66.95, visual: { kind: "demo", from: 1060 } }, // Ahora voy a intentar liberar el pago…
+  { from: 70.05, to: 72.54, visual: { kind: "demo", from: 1165 } }, // El resultado es claro y rechazado.
+  // 3 · Los pagos y la prueba pública
+  { from: 73.04, to: 79.6, visual: { kind: "demo", from: 1440 } }, // Con el verificador firme cada hito…
+  { from: 83.45, to: 91.02, visual: { kind: "demo", from: 1640 } }, // 150 dólares… dentro de la red de Stellar.
+  // 4 · El stack
+  { from: 91.02, to: 100.72, visual: { kind: "slide", src: slide("09-stack") } }, // No reinventamos nada… Pollar…
+  { from: 103.85, to: 116.14, visual: { kind: "slide", src: slide("09-stack") } }, // Whisp, Trustless Work, USDC, LotPassport
+  { from: 116.76, to: 123.3, visual: { kind: "slide", src: slide("10-flujo") } }, // Todo esto sobre Stellar…
+  // 5 · El modelo de negocio
+  { from: 123.3, to: 133.48, visual: { kind: "slide", src: slide("03-tarifa") } }, // ¿Y cómo ganamos?…
+  { from: 135.48, to: 143.1, visual: { kind: "slide", src: slide("03-tarifa") } }, // y la paga el importador…
+  { from: 143.34, to: 154.12, visual: { kind: "slide", src: slide("04-costo") } }, // Hoy una carta de crédito…
+  { from: 158.45, to: 163.75, visual: { kind: "slide", src: slide("05-contenedor") } }, // la cooperativa cobra el 30 %…
+  { from: 163.75, to: 169.66, visual: { kind: "slide", src: slide("08-frase") } }, // lo verificable se puede pagar…
+  // 6 · Próximos pasos y cierre
+  { from: 170.28, to: 182.14, visual: { kind: "slide", src: slide("11-proximos") } }, // integrar ACTA…
+  { from: 182.14, to: 193.8, visual: { kind: "slide", src: slide("12-cierre") } }, // Buscamos un primer lote…
+  { from: 193.8, to: 198.7, visual: { kind: "cam" } }, // Alpha Pass… Gracias.
+];
+
+const frames = (s: number) => Math.round(s * FPS);
+export const PRESENTACION_DURATION = CUTS.reduce((sum, c) => sum + frames(c.to - c.from), 0);
+
+const sameVisual = (a?: Visual, b?: Visual) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+
+/** La cara de Alejandra en un círculo, con el audio de ese corte; `big` la pone al centro. */
+const Bubble: React.FC<{ from: number; len: number; mode: "big" | "slide" | "demo" }> = ({ from, len, mode }) => {
+  const size = mode === "big" ? 760 : mode === "slide" ? 270 : 300;
+  const place: React.CSSProperties = mode === "big" ? { left: (1920 - size) / 2, top: (1080 - size) / 2 - 20 } : mode === "slide" ? { right: 36, bottom: 36 } : { right: 70, bottom: 60 };
+  // Fundido de audio de 2 cuadros en cada borde, para que los cortes no hagan clic.
+  const volume = (f: number) => interpolate(f, [0, 2, len - 2, len], [0, 1, 1, 0], clamp);
+  return (
+    <div style={{ position: "absolute", ...place, width: size, height: size, borderRadius: size / 2, overflow: "hidden", border: `6px solid ${color.paper}`, boxShadow: "0 30px 60px -24px rgba(0,0,0,0.6)", background: color.green800 }}>
+      <OffthreadVideo src={staticFile(CAM)} trimBefore={frames(from)} volume={volume} style={{ width: "100%", height: "100%", objectFit: "cover", transform: "scale(1.05)" }} />
+    </div>
+  );
+};
+
+const NameTag: React.FC = () => {
+  const frame = useCurrentFrame();
+  const o = interpolate(frame, [10, 25, 170, 185], [0, 1, 1, 0], clamp);
+  return (
+    <div style={{ position: "absolute", left: 140, bottom: 110, padding: "22px 34px", borderRadius: 18, background: "rgba(13,37,27,0.85)", borderLeft: `8px solid ${color.cherry600}`, opacity: o, transform: `translateX(${(1 - o) * -24}px)` }}>
+      <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 48, color: color.paper }}>Alejandra Catacora</div>
+      <div style={{ fontFamily: mono, fontSize: 26, color: color.sage, marginTop: 6 }}>CEO · Alpha Pass</div>
+    </div>
+  );
+};
+
+const Shot: React.FC<{ cut: Cut; len: number; fadeIn: boolean }> = ({ cut, len, fadeIn }) => {
+  const frame = useCurrentFrame();
+  const v = cut.visual;
+  const o = fadeIn ? interpolate(frame, [0, 8], [0, 1], clamp) : 1;
+  return (
+    <AbsoluteFill style={{ background: `radial-gradient(circle at 35% 30%, ${color.green800}, ${color.forest} 70%)` }}>
+      <AbsoluteFill style={{ opacity: o }}>
+        {v.kind === "slide" && (
+          // La diapositiva al 84 %, para que la cámara quepa en la esquina sin tapar contenido.
+          <div style={{ position: "absolute", left: 60, top: 86, width: 1613, height: 907, borderRadius: 22, overflow: "hidden", boxShadow: "0 40px 80px -30px rgba(0,0,0,0.6)" }}>
+            <Img src={staticFile(v.src)} style={{ width: "100%", height: "100%" }} />
+          </div>
+        )}
+        {v.kind === "demo" && (
+          <Sequence from={-v.from} layout="none">
+            <S04Demo bubble={false} />
+          </Sequence>
+        )}
+      </AbsoluteFill>
+      <Bubble from={cut.from} len={len} mode={v.kind === "cam" ? "big" : v.kind} />
+      {cut.name && <NameTag />}
+    </AbsoluteFill>
+  );
+};
+
+export const Presentacion: React.FC = () => {
+  let at = 0;
+  return (
+    <AbsoluteFill style={{ background: color.forest }}>
+      {CUTS.map((cut, i) => {
+        const len = frames(cut.to - cut.from);
+        const el = (
+          <Sequence key={i} from={at} durationInFrames={len}>
+            <Shot cut={cut} len={len} fadeIn={!sameVisual(CUTS[i - 1]?.visual, cut.visual) && cut.visual.kind !== "demo"} />
+          </Sequence>
+        );
+        at += len;
+        return el;
+      })}
+    </AbsoluteFill>
+  );
+};

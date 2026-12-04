@@ -11,10 +11,12 @@ import { S07_DURATION, S07Cierre } from "./sections/S07Cierre";
 import { SectionCard } from "./components/SectionCard";
 import { LowerThird } from "./components/LowerThird";
 import { ScreenStage } from "./components/ScreenStage";
+import { Presentacion, PRESENTACION_DURATION } from "./Presentacion";
 import { FPS, HEIGHT, WIDTH } from "./theme";
 
 export const RemotionRoot: React.FC = () => (
   <>
+    <Composition id="Presentacion" component={Presentacion} durationInFrames={PRESENTACION_DURATION} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="S01-Apertura" component={S01Apertura} durationInFrames={S01_DURATION} fps={FPS} width={WIDTH} height={HEIGHT}
       defaultProps={{ name: "[Tu nombre]", role: "[Tu rol] · Alpha Pass" }} />
     <Composition id="S07-Cierre" component={S07Cierre} durationInFrames={S07_DURATION} fps={FPS} width={WIDTH} height={HEIGHT} defaultProps={{}} />
