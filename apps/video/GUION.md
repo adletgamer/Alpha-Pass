@@ -22,7 +22,7 @@ Una cooperativa de Jaén hace todo bien y aun así espera meses para cobrar, por
 | 2 | **El problema: confianza a ciegas** | Mostrar los dos lados: la cooperativa sin liquidez y el importador sin pruebas. La EUDR exige evidencia desde el 30 de diciembre de 2026 | Cámara y animación de dos columnas | 0:25–0:50 |
 | 3 | **La idea: el dinero solo se mueve con prueba** | Explicar el producto en una frase, con tres actores y tres hitos | Tarjeta de sección y el recorrido del lote del home | 0:50–1:10 |
 | 4 | **La demo: un lote de principio a fin** | Probar que funciona, en la app real | Pantalla de `/demo` con la cámara en burbuja, acercamientos y señalamientos | 1:10–2:20 |
-| 5 | **Por qué Stellar** | Lo que hace posible la experiencia: 0 XLM para el usuario, entrar con correo, escrow y contrato propio | Tarjetas de integraciones y cifras animadas | 2:20–2:40 |
+| 5 | **Por qué Stellar** | Lo que hace posible la experiencia: 0 XLM para el usuario, entrar con correo, escrow y contrato propio | Cámara, cifras animadas y las integraciones apiladas sobre Stellar | 2:22–2:42 |
 | 6 | **El modelo: confianza que se puede pagar** | Cómo gana Alpha Pass: 1 % por hito liberado, que paga el importador, y 0 % para la cooperativa | Cámara y una cifra grande | 2:40–3:00 |
 | 7 | **Cierre: volver al lote** | Cerrar el círculo con la cooperativa del inicio y una invitación clara | Cámara, tarjeta final con el enlace | 3:00–3:15 |
 
@@ -183,3 +183,36 @@ Una cooperativa de Jaén hace todo bien y aun así espera meses para cobrar, por
 ### Precisión
 
 No decimos "ni siquiera Alpha Pass" sobre el escrow. En el MVP, la cuenta de Alpha Pass es la aprobadora y solo aprueba si LotPassport confirma la atestación. La regla vive en nuestro servidor, no en el contrato del escrow. Lo exacto es "sin la firma del verificador, el dinero no se mueve".
+
+---
+
+## Sección 5 · Por qué Stellar
+
+**Propósito:** explicar en veinte segundos por qué la experiencia que acabamos de ver solo es posible en Stellar. No es una lista de tecnologías: cada pieza responde a un problema de la cooperativa.
+**Duración:** unos 20 s (≈ 60 palabras).
+**Tono:** seguro y rápido. Después del clímax de la demo, esta sección da aire y credibilidad técnica sin volverse una clase.
+
+### Guion
+
+| Tiempo | Voz | Imagen |
+| --- | --- | --- |
+| 2:22–2:26 | *(a cámara)* ¿Y por qué Stellar? Porque una cooperativa no debería pagar para que le paguen. | Cámara, plano medio. |
+| 2:26–2:31 | *(voz en off)* Cada operación se confirma en segundos y cuesta menos de un centavo… que pone Alpha Pass. | Dos cifras grandes: "≈ 5 s" para confirmar y "< 1 centavo" por operación. Debajo, para la cooperativa: "0 XLM". |
+| 2:31–2:42 | Se entra con un correo, con Pollar. El pago viaja en USDC, guardado en el escrow de Trustless Work. Y la prueba vive en LotPassport, nuestro contrato en Stellar. Para la cooperativa, todo eso es invisible: solo ve su pago. | Las piezas se apilan una sobre otra, sobre la base "Stellar": Pollar, USDC, Trustless Work, LotPassport. Al final se desvanecen y queda arriba la tarjeta de la cooperativa: "+150 USDC". |
+
+### Notas para grabar
+
+- "Una cooperativa no debería pagar para que le paguen" es la frase de esta sección: dila sin prisa, con media sonrisa.
+- Los cuatro nombres (Pollar, USDC, Trustless Work, LotPassport) se dicen claros, uno por golpe. La animación cae en cada uno.
+- "Solo ve su pago" cierra bajando el tono. Prepara la sección del modelo de negocio.
+
+### Por qué funciona
+
+- Responde la pregunta que el jurado de un hackathon de Stellar se hace siempre ("¿por qué aquí?") con un beneficio humano, no con un dato técnico.
+- Nombra las cuatro integraciones que se vieron en la demo, en el orden en que aparecieron.
+- Termina en la cooperativa: la tecnología se esconde y lo que queda es el pago.
+
+### Precisión
+
+- "En segundos" y "menos de un centavo" son ciertos para Stellar: un ledger cierra cada 5 s aproximadamente y la comisión base es de 0,00001 XLM. No damos una cifra exacta en dólares.
+- Las comisiones de la cooperativa las paga la cuenta de Alpha Pass; por eso decimos "que pone Alpha Pass".
