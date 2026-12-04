@@ -4,6 +4,7 @@ import { CaptionedTake } from "./CaptionedTake";
 import { S01_DURATION, S01Apertura } from "./sections/S01Apertura";
 import { S02_DURATION, S02Problema } from "./sections/S02Problema";
 import { S03_DURATION, S03Idea } from "./sections/S03Idea";
+import { S04_DURATION, S04Demo } from "./sections/S04Demo";
 import { SectionCard } from "./components/SectionCard";
 import { LowerThird } from "./components/LowerThird";
 import { ScreenStage } from "./components/ScreenStage";
@@ -13,6 +14,7 @@ export const RemotionRoot: React.FC = () => (
   <>
     <Composition id="S01-Apertura" component={S01Apertura} durationInFrames={S01_DURATION} fps={FPS} width={WIDTH} height={HEIGHT}
       defaultProps={{ name: "[Tu nombre]", role: "[Tu rol] · Alpha Pass" }} />
+    <Composition id="S04-Demo" component={S04Demo} durationInFrames={S04_DURATION} fps={FPS} width={WIDTH} height={HEIGHT} defaultProps={{}} />
     <Composition id="S03-Idea" component={S03Idea} durationInFrames={S03_DURATION} fps={FPS} width={WIDTH} height={HEIGHT} defaultProps={{}} />
     <Composition id="S02-Problema" component={S02Problema} durationInFrames={S02_DURATION} fps={FPS} width={WIDTH} height={HEIGHT} defaultProps={{}} />
     <Composition id="KitPreview" component={KitPreview} durationInFrames={405} fps={FPS} width={WIDTH} height={HEIGHT} />
