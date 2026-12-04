@@ -104,3 +104,31 @@ Una cooperativa de Jaén hace todo bien y aun así espera meses para cobrar, por
 - Cierra con una imagen que la sección 3 resuelve: si el dinero está quieto por falta de pruebas, la respuesta es que se mueva con prueba.
 
 **Precisión:** la fecha es la de aplicación del reglamento para operadores grandes y medianos (30 de diciembre de 2026); para micro y pequeñas empresas es el 30 de junio de 2027. La fecha de corte de la deforestación es el 31 de diciembre de 2020.
+
+---
+
+## Sección 3 · La idea: el dinero solo se mueve con prueba
+
+**Propósito:** explicar Alpha Pass en una frase y mostrar el mecanismo en un solo dibujo: tres actores, tres etapas, el pago por tramos. Es la respuesta a "el dinero se queda quieto".
+**Duración:** unos 21 s (≈ 55 palabras).
+**Tono:** más luminoso que la sección 2. Es el alivio de la historia.
+
+### Guion
+
+| Tiempo | Voz | Imagen |
+| --- | --- | --- |
+| 0:51–0:55 | *(a cámara)* Por eso creamos Alpha Pass. | Cámara, plano medio. |
+| 0:55–0:59 | *(pausa)* La idea es simple: el dinero solo se mueve con prueba. | Tarjeta de sección: "El dinero solo se mueve con prueba." |
+| 0:59–1:12 | *(voz en off)* El importador deposita el pago, y queda guardado. Un verificador firma cada etapa: el acopio, el embarque, la llegada. Y con cada firma, la cooperativa cobra su parte: treinta, cincuenta, veinte. | El mecanismo en un dibujo: el pago entra al escrow; el verificador sella acopio, embarque y llegada, y con cada sello un tramo viaja del escrow a la cooperativa hasta llegar al 100 %. |
+
+### Notas para grabar
+
+- "Por eso creamos Alpha Pass" es la primera vez que dices el nombre del producto: con orgullo tranquilo, sin vender.
+- Antes de "el dinero solo se mueve con prueba" va una pausa de un segundo. Es la frase del video: lenta y clara.
+- "Treinta, cincuenta, veinte" se dice con ritmo, como contando. La animación cae en cada número.
+
+### Por qué funciona
+
+- Resuelve exactamente la imagen anterior: el dinero estaba quieto y ahora se mueve, pero solo con prueba.
+- Presenta a los tres actores en un solo dibujo, antes de verlos en la app real.
+- La frase central se dice una vez en cámara y se ve escrita. Es la que tiene que recordar el jurado.
