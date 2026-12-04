@@ -24,6 +24,8 @@ export type ScreenStageProps = {
   speed?: number;
   /** Oscurece la pantalla para que destaque lo que se pone encima. */
   dim?: number;
+  /** Muestra el círculo de cámara. Falso cuando la cámara se monta aparte. */
+  bubble?: boolean;
 };
 
 const Placeholder: React.FC<{ label: string }> = ({ label }) => (
@@ -50,7 +52,7 @@ const StillSequence: React.FC<{ stills: Still[] }> = ({ stills }) => {
   );
 };
 
-export const ScreenStage: React.FC<ScreenStageProps> = ({ stills, screen, camera, url: baseUrl = "alpha-pass-nine.vercel.app/demo", zoom, placeholder = "Grabación de pantalla", screenFrom = 0, speed = 1, dim = 0 }) => {
+export const ScreenStage: React.FC<ScreenStageProps> = ({ stills, screen, camera, url: baseUrl = "alpha-pass-nine.vercel.app/demo", zoom, placeholder = "Grabación de pantalla", screenFrom = 0, speed = 1, dim = 0, bubble = true }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const enter = spring({ frame, fps, config: { damping: 200 } });
@@ -73,11 +75,11 @@ export const ScreenStage: React.FC<ScreenStageProps> = ({ stills, screen, camera
           {dim > 0 && <AbsoluteFill style={{ background: `rgba(13,37,27,${dim})` }} />}
         </div>
       </div>
-      <div style={{ position: "absolute", right: 70, bottom: 60, width: 300, height: 300, borderRadius: 150, overflow: "hidden", border: `5px solid ${color.paper}`, boxShadow: "0 20px 40px -18px rgba(0,0,0,0.6)", background: color.green800, opacity: enter }}>
+      {bubble && <div style={{ position: "absolute", right: 70, bottom: 60, width: 300, height: 300, borderRadius: 150, overflow: "hidden", border: `5px solid ${color.paper}`, boxShadow: "0 20px 40px -18px rgba(0,0,0,0.6)", background: color.green800, opacity: enter }}>
         {camera
           ? <OffthreadVideo src={staticFile(camera)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           : <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", fontFamily: sans, fontWeight: 800, fontSize: 30, color: color.sage }}>Cámara</AbsoluteFill>}
-      </div>
+      </div>}
     </AbsoluteFill>
   );
 };

@@ -8,7 +8,7 @@ import { ScreenStage, type Still } from "../components/ScreenStage";
 import { Spotlight } from "../components/Spotlight";
 import { color, mono, sans } from "../theme";
 
-export type S04Props = { camera?: string };
+export type S04Props = { camera?: string; bubble?: boolean };
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const d = (n: number) => `recordings/s04/d${String(n).padStart(2, "0")}.png`;
@@ -98,9 +98,9 @@ const BEATS: Record<string, { frames: number; stills?: Still[] }> = {
 };
 export const S04_DURATION = Object.values(BEATS).reduce((sum, b) => sum + b.frames, 0);
 
-export const S04Demo: React.FC<S04Props> = ({ camera }) => {
+export const S04Demo: React.FC<S04Props> = ({ camera, bubble = true }) => {
   const stage = (key: keyof typeof BEATS, extra: Partial<React.ComponentProps<typeof ScreenStage>> = {}) => (
-    <ScreenStage stills={BEATS[key].stills} camera={camera} {...extra} />
+    <ScreenStage stills={BEATS[key].stills} camera={camera} bubble={bubble} {...extra} />
   );
   return (
     <Series>
