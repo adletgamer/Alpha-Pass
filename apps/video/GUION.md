@@ -73,3 +73,34 @@ Una cooperativa de Jaén hace todo bien y aun así espera meses para cobrar, por
 - "El café ya está listo. El dinero, no." resume el problema en siete palabras.
 - Deja la tensión abierta, que la sección 2 desarrolla: ¿por qué nadie puede comprobarlo?
 - Siembra un detalle para después: en la demo, la parcela de Chontalí queda fuera y el lote sale con sesenta sacos.
+
+---
+
+## Sección 2 · El problema: confianza a ciegas
+
+**Propósito:** mostrar que el problema tiene dos lados y que nadie tiene la culpa: la cooperativa no puede probar y el importador no puede comprobar. La EUDR convierte esa duda en una obligación con fecha.
+**Duración:** unos 26 s (≈ 65 palabras).
+**Tono:** sereno, sin dramatizar. La urgencia la ponen la fecha y los hechos, no la voz.
+
+### Guion
+
+| Tiempo | Voz | Imagen |
+| --- | --- | --- |
+| 0:25–0:33 | *(voz en off)* Del otro lado, en Hamburgo, un importador quiere comprar ese café. Pero lo que recibe son PDF, fotos y planillas que no puede verificar. | Pantalla dividida: a la izquierda, Jaén ("Café listo", "Pago pendiente"); a la derecha, Hamburgo, donde caen documentos con un sello "¿verificable?". |
+| 0:33–0:40 | Y desde el 30 de diciembre de 2026, Europa le exige demostrar que ese café no viene de tierras deforestadas después de 2020. | Tarjeta con la fecha grande y el reglamento EUDR: geolocalización de cada parcela, sin deforestación después de 2020. |
+| 0:40–0:45 | *(a cámara)* Entonces pasa lo de siempre… | Corte a cámara. |
+| 0:45–0:51 | La cooperativa espera para cobrar. El importador espera para creer. *(pausa)* Y el dinero se queda quieto. | Las tres frases aparecen una a una, al ritmo de la voz. La última queda sola en pantalla. |
+
+### Notas para grabar
+
+- "Que no puede verificar" se dice sin juicio: el importador no desconfía por gusto, no tiene cómo comprobar.
+- La fecha se dice completa y despacio: "treinta de diciembre de dos mil veintiséis".
+- Las tres frases finales llevan el mismo ritmo, como una lista. "Y el dinero se queda quieto" va más lento y más bajo: es el remate de la sección.
+
+### Por qué funciona
+
+- Pone en escena al segundo actor sin culparlo: el problema es la falta de pruebas, no la mala fe.
+- La EUDR aparece como un hecho con fecha, no como amenaza. Es la razón por la que esto importa ahora.
+- Cierra con una imagen que la sección 3 resuelve: si el dinero está quieto por falta de pruebas, la respuesta es que se mueva con prueba.
+
+**Precisión:** la fecha es la de aplicación del reglamento para operadores grandes y medianos (30 de diciembre de 2026); para micro y pequeñas empresas es el 30 de junio de 2027. La fecha de corte de la deforestación es el 31 de diciembre de 2020.
