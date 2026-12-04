@@ -1,0 +1,28 @@
+{
+  "name": "alpha-pass-video",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Producción del video demo de Alpha Pass: animaciones con Remotion y subtítulos con Whisper.",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render",
+    "still": "remotion still",
+    "whisper:setup": "node scripts/whisper-setup.mjs",
+    "transcribe": "node scripts/transcribe.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/captions": "4.0.548",
+    "@remotion/cli": "4.0.548",
+    "@remotion/google-fonts": "4.0.548",
+    "@remotion/install-whisper-cpp": "4.0.548",
+    "@remotion/transitions": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "typescript": "^5.9"
+  }
+}
