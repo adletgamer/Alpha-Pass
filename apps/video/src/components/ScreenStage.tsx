@@ -13,6 +13,12 @@ export type ScreenStageProps = {
   /** Acercamiento de cámara sobre la pantalla: centro en % y escala. */
   zoom?: { x: number; y: number; scale: number; fromFrame: number; toFrame: number };
   placeholder?: string;
+  /** Cuadro de la grabación donde empieza este tramo (una sola toma, cortada por tramos). */
+  screenFrom?: number;
+  /** Velocidad de la grabación en este tramo: 2 = el doble de rápido (esperas de la red). */
+  speed?: number;
+  /** Oscurece la pantalla para que destaque lo que se pone encima. */
+  dim?: number;
 };
 
 const Placeholder: React.FC<{ label: string }> = ({ label }) => (
@@ -21,7 +27,7 @@ const Placeholder: React.FC<{ label: string }> = ({ label }) => (
   </AbsoluteFill>
 );
 
-export const ScreenStage: React.FC<ScreenStageProps> = ({ screen, camera, url = "alpha-pass-nine.vercel.app/demo", zoom, placeholder = "Grabación de pantalla" }) => {
+export const ScreenStage: React.FC<ScreenStageProps> = ({ screen, camera, url = "alpha-pass-nine.vercel.app/demo", zoom, placeholder = "Grabación de pantalla", screenFrom = 0, speed = 1, dim = 0 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const enter = spring({ frame, fps, config: { damping: 200 } });
@@ -38,8 +44,9 @@ export const ScreenStage: React.FC<ScreenStageProps> = ({ screen, camera, url = 
         </div>
         <div style={{ position: "absolute", inset: "56px 0 0 0", overflow: "hidden" }}>
           <AbsoluteFill style={{ transform: `scale(${z})`, transformOrigin: zoom ? `${zoom.x}% ${zoom.y}%` : "50% 50%" }}>
-            {screen ? <OffthreadVideo src={staticFile(screen)} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Placeholder label={placeholder} />}
+            {screen ? <OffthreadVideo src={staticFile(screen)} muted trimBefore={screenFrom} playbackRate={speed} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Placeholder label={placeholder} />}
           </AbsoluteFill>
+          {dim > 0 && <AbsoluteFill style={{ background: `rgba(13,37,27,${dim})` }} />}
         </div>
       </div>
       <div style={{ position: "absolute", right: 70, bottom: 60, width: 300, height: 300, borderRadius: 150, overflow: "hidden", border: `5px solid ${color.paper}`, boxShadow: "0 20px 40px -18px rgba(0,0,0,0.6)", background: color.green800, opacity: enter }}>
