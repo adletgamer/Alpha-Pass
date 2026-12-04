@@ -11,7 +11,7 @@ export type S01Props = { camera?: string; name: string; role: string };
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
 /** Curvas de nivel deterministas: elipses deformadas alrededor de un centro. */
-function contour(cx: number, cy: number, r: number, seed: number) {
+export function contour(cx: number, cy: number, r: number, seed: number) {
   const pts: string[] = [];
   for (let a = 0; a <= 64; a++) {
     const t = (a / 64) * Math.PI * 2;
@@ -21,7 +21,7 @@ function contour(cx: number, cy: number, r: number, seed: number) {
   return `M${pts.join("L")}Z`;
 }
 
-const PARCELS = [
+export const PARCELS = [
   { x: 760, y: 470, town: "Huabal" },
   { x: 840, y: 420, town: "Huabal" },
   { x: 1010, y: 520, town: "Las Pirias" },
