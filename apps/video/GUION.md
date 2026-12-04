@@ -24,7 +24,7 @@ Una cooperativa de Jaén hace todo bien y aun así espera meses para cobrar, por
 | 4 | **La demo: un lote de principio a fin** | Probar que funciona, en la app real | Pantalla de `/demo` con la cámara en burbuja, acercamientos y señalamientos | 1:10–2:20 |
 | 5 | **Por qué Stellar** | Lo que hace posible la experiencia: 0 XLM para el usuario, entrar con correo, escrow y contrato propio | Cámara, cifras animadas y las integraciones apiladas sobre Stellar | 2:22–2:42 |
 | 6 | **El modelo: confianza que se puede pagar** | Cómo gana Alpha Pass: 1 % por hito liberado, que paga el importador, y 0 % para la cooperativa | Cámara, una cifra grande y la comparación con la carta de crédito | 2:42–3:06 |
-| 7 | **Cierre: volver al lote** | Cerrar el círculo con la cooperativa del inicio y una invitación clara | Cámara, tarjeta final con el enlace | 3:00–3:15 |
+| 7 | **Cierre: volver al lote** | Cerrar el círculo con la cooperativa del inicio y una invitación clara | Cámara, el mapa del inicio resuelto y la tarjeta final con el enlace | 3:06–3:29 |
 
 ### Recorrido de la demo (sección 4)
 
@@ -250,3 +250,35 @@ No decimos "ni siquiera Alpha Pass" sobre el escrow. En el MVP, la cuenta de Alp
 
 - Es una **hipótesis comercial** (`docs/MODELO-NEGOCIO.md`): 1 % por hito liberado (0,3 + 0,5 + 0,2), mínimo US$150 y tope US$1.500 por lote, pagado por el importador. El 0,3 % de Trustless Work se muestra aparte.
 - La carta de crédito cuesta de 0,5 % a 1,5 % del valor, más cargos por enmiendas. Decimos "hasta uno y medio por ciento".
+
+---
+
+## Sección 7 · Cierre: volver al lote
+
+**Propósito:** cerrar el círculo. Volvemos al mapa de Jaén con el que empezó el video, pero ahora el lote tiene pruebas y el pago ya no llega "semanas después". Terminamos con una invitación concreta: probar la demo.
+**Duración:** unos 23 s (≈ 45 palabras).
+**Tono:** cálido y tranquilo. Es la única sección sin datos nuevos.
+
+### Guion
+
+| Tiempo | Voz | Imagen |
+| --- | --- | --- |
+| 3:06–3:10 | *(a cámara)* Volvamos a Jaén. | Cámara, plano medio. |
+| 3:10–3:18 | *(voz en off)* Los mismos sacos de café. Pero ahora cada parcela tiene su prueba, y cada etapa probada es una etapa cobrada. | El mapa de la apertura vuelve: cuatro parcelas con ✓ y Chontalí fuera; el contador queda en 60 sacos. Después la ruta a Hamburgo: acopio, embarque y llegada se ponen en verde, y el "Pago · semanas después" de la sección 1 cambia a "Pago · en cada etapa". |
+| 3:18–3:24 | *(a cámara o en off)* Alpha Pass. Pruebas por cada lote. Pagos por cada etapa. Pruébalo tú. | Tarjeta final: símbolo, "Alpha Pass", la frase y el enlace `alpha-pass-nine.vercel.app/demo`. Debajo: "Hecho en Stellar". |
+
+### Notas para grabar
+
+- "Volvamos a Jaén" es corto y con una sonrisa: el espectador reconoce el mapa del inicio.
+- "Cada etapa probada es una etapa cobrada" se dice despacio, sin subir el tono.
+- La última frase, "Pruébalo tú", mirando a cámara. Después, dos segundos de silencio sobre la tarjeta final.
+
+### Por qué funciona
+
+- Repite la imagen del inicio y la resuelve: la misma ruta, pero el pago rojo se vuelve verde.
+- Usa los 60 sacos de la demo, no los 70 del inicio: Chontalí quedó fuera, y el espectador lo vio.
+- Termina con una acción concreta para el jurado: el enlace de la demo.
+
+### Duración total
+
+Con esta sección, el borrador suma unos 3 min 30 s (objetivo: 3:15). Al tener las tomas reales recortamos donde la voz lo permita, primero en la sección 4.
