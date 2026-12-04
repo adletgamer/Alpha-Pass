@@ -1,40 +1,42 @@
 // Sección 4 · La demo: un lote de principio a fin (GUION.md).
-// Siete tramos sobre una sola toma de pantalla (recordings/04-demo-pantalla.mp4), con capas encima.
-// Mientras no exista la grabación, cada tramo muestra un marcador con lo que debe verse.
-// Al tener la toma: copiarla a public/recordings/, pasar `screen` y fijar `from` de cada tramo
-// con los tiempos reales (en cuadros, 30 fps).
+// Montada con las capturas de la toma real del 4 dic. 2026 (lote 2026-JAE-014-D3KPZDQ, Stellar Testnet),
+// grabada con Claude in Chrome. Las capturas viven en public/recordings/s04/ (fuera de Git):
+//   d01…d36 = alpha-pass-demo-1.gif · x01…x12 = alpha-pass-demo-2-stellar.gif
+// Para regenerarlas: ffmpeg -i recordings/<toma>.gif -fps_mode passthrough public/recordings/s04/d%02d.png
 import { AbsoluteFill, interpolate, OffthreadVideo, Sequence, Series, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { ScreenStage } from "../components/ScreenStage";
+import { ScreenStage, type Still } from "../components/ScreenStage";
 import { Spotlight } from "../components/Spotlight";
 import { color, mono, sans } from "../theme";
 
-export type S04Props = { screen?: string; camera?: string };
+export type S04Props = { camera?: string };
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+const d = (n: number) => `recordings/s04/d${String(n).padStart(2, "0")}.png`;
+const x = (n: number) => `recordings/s04/x${String(n).padStart(2, "0")}.png`;
 
-/** Etiqueta grande que entra con rebote: "0 XLM", "+45 USDC"… */
-const Badge: React.FC<{ text: string; sub?: string; tone?: "green" | "red"; x: number; y: number }> = ({ text, sub, tone = "green", x, y }) => {
+/** Etiqueta grande que entra con rebote: "0 XLM", "150 USDC"… */
+const Badge: React.FC<{ text: string; sub?: string; tone?: "green" | "red"; x: number; y: number }> = ({ text, sub, tone = "green", x: left, y: top }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const s = spring({ frame, fps, config: { damping: 12, mass: 0.6 } });
   const bg = tone === "green" ? color.green800 : color.cherry600;
   return (
-    <div style={{ position: "absolute", left: x, top: y, padding: "20px 30px", borderRadius: 20, background: bg, boxShadow: "0 24px 40px -20px rgba(0,0,0,0.6)", transform: `scale(${s})`, transformOrigin: "left top" }}>
+    <div style={{ position: "absolute", left, top, padding: "20px 30px", borderRadius: 20, background: bg, boxShadow: "0 24px 40px -20px rgba(0,0,0,0.6)", transform: `scale(${s})`, transformOrigin: "left top" }}>
       <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 64, letterSpacing: -2, color: color.paper, lineHeight: 1 }}>{text}</div>
       {sub && <div style={{ fontFamily: mono, fontSize: 24, color: "rgba(251,248,242,0.8)", marginTop: 8 }}>{sub}</div>}
     </div>
   );
 };
 
-/** El momento clave: sello rojo sobre la pantalla congelada. */
+/** El momento clave: la pantalla se oscurece y cae el sello rojo. */
 const Rejected: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const s = spring({ frame, fps, config: { damping: 10, mass: 0.8 } });
   const shake = frame < 20 ? Math.sin(frame * 1.6) * (20 - frame) * 0.6 : 0;
   return (
-    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
-      <div style={{ padding: "26px 56px", border: `10px solid ${color.cherry600}`, borderRadius: 28, background: "rgba(248,227,224,0.94)", transform: `rotate(-6deg) scale(${0.6 + s * 0.4}) translateX(${shake}px)`, opacity: Math.min(1, s * 1.4) }}>
+    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", background: `rgba(13,37,27,${interpolate(frame, [0, 10], [0, 0.45], clamp)})` }}>
+      <div style={{ padding: "26px 56px", border: `10px solid ${color.cherry600}`, borderRadius: 28, background: "rgba(248,227,224,0.96)", transform: `rotate(-6deg) scale(${0.6 + s * 0.4}) translateX(${shake}px)`, opacity: Math.min(1, s * 1.4) }}>
         <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 130, letterSpacing: -4, color: color.cherry700, lineHeight: 1 }}>Rechazado</div>
         <div style={{ fontFamily: mono, fontSize: 34, color: color.cherry700, marginTop: 12, textAlign: "center" }}>409 · sin atestación, no se libera</div>
       </div>
@@ -42,43 +44,24 @@ const Rejected: React.FC = () => {
   );
 };
 
+/** Cuadros del tramo de cobro en que cada hito se libera (coinciden con las capturas). */
+const PAID = [{ at: 30, v: 45, m: "Acopio" }, { at: 120, v: 120, m: "Embarque" }, { at: 210, v: 150, m: "Llegada" }];
+
 /** Contador de lo cobrado por la cooperativa en los tres hitos. */
 const Paid: React.FC = () => {
   const frame = useCurrentFrame();
-  const steps = [{ at: 0, v: 45, m: "Acopio" }, { at: 90, v: 120, m: "Embarque" }, { at: 180, v: 150, m: "Llegada" }];
-  const current = [...steps].reverse().find((s) => frame >= s.at) ?? steps[0];
-  const prev = steps[steps.indexOf(current) - 1]?.v ?? 0;
-  const value = Math.round(interpolate(frame, [current.at, current.at + 20], [prev, current.v], clamp));
+  const current = [...PAID].reverse().find((s) => frame >= s.at);
+  const prev = current ? PAID[PAID.indexOf(current) - 1]?.v ?? 0 : 0;
+  const value = current ? Math.round(interpolate(frame, [current.at, current.at + 20], [prev, current.v], clamp)) : 0;
   return (
-    <div style={{ position: "absolute", left: 180, top: 150, padding: "26px 34px", borderRadius: 22, background: color.green800, boxShadow: "0 24px 40px -20px rgba(0,0,0,0.6)" }}>
-      <div style={{ fontFamily: mono, fontSize: 24, color: color.sage }}>COBRADO POR LA COOPERATIVA</div>
+    <div style={{ position: "absolute", left: 1180, top: 150, padding: "26px 34px", borderRadius: 22, background: color.green800, boxShadow: "0 24px 40px -20px rgba(0,0,0,0.6)" }}>
+      <div style={{ fontFamily: mono, fontSize: 24, color: color.sage }}>LIBERADO A LA COOPERATIVA</div>
       <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 96, letterSpacing: -3, color: color.paper, lineHeight: 1.05 }}>{value} <span style={{ fontSize: 40 }}>USDC</span></div>
       <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
-        {steps.map((s) => (
+        {PAID.map((s) => (
           <span key={s.m} style={{ padding: "6px 14px", borderRadius: 999, fontFamily: sans, fontWeight: 700, fontSize: 24, background: frame >= s.at ? color.sage : "rgba(201,222,208,0.2)", color: frame >= s.at ? color.green900 : color.sage }}>✓ {s.m}</span>
         ))}
       </div>
-    </div>
-  );
-};
-
-/** Los cuatro chequeos de /verificar, uno a uno. */
-const Checks: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const items = ["Emisor: Alpha Pass (did:web)", "Firma válida: nadie la alteró", "Vigente", "Anclada en Stellar (LotPassport)"];
-  return (
-    <div style={{ position: "absolute", right: 160, top: 170, width: 760, padding: "30px 36px", borderRadius: 24, background: color.paper, boxShadow: "0 30px 50px -24px rgba(0,0,0,0.6)", display: "grid", gap: 18 }}>
-      <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 40, color: color.green900 }}>Credencial válida</div>
-      {items.map((t, i) => {
-        const s = spring({ frame: frame - 20 - i * 18, fps, config: { damping: 200 } });
-        return (
-          <div key={t} style={{ display: "flex", alignItems: "center", gap: 18, opacity: s, transform: `translateX(${(1 - s) * 30}px)` }}>
-            <span style={{ width: 46, height: 46, borderRadius: 23, display: "grid", placeItems: "center", background: color.green100, color: color.green800, fontFamily: sans, fontWeight: 800, fontSize: 28 }}>✓</span>
-            <span style={{ fontFamily: sans, fontSize: 32, color: color.ink }}>{t}</span>
-          </div>
-        );
-      })}
     </div>
   );
 };
@@ -91,58 +74,68 @@ const CameraCut: React.FC<{ camera?: string }> = ({ camera }) => (
   </AbsoluteFill>
 );
 
-/**
- * Tramos de la sección. `from` = cuadro de la grabación donde empieza (se fija al tener la toma),
- * `speed` acelera las esperas de la red.
- */
-const BEATS = {
-  login: { frames: 300, from: 0, speed: 1.5 },
-  whisp: { frames: 360, from: 0, speed: 1.5 },
-  anchor: { frames: 240, from: 0, speed: 1.5 },
-  escrow: { frames: 180, from: 0, speed: 2 },
-  gate: { frames: 300, from: 0, speed: 1 },
+const EXPERT = "stellar.expert/explorer/testnet";
+
+/** Tramos de la sección: duración y capturas de cada uno (`at` en cuadros del tramo). */
+const BEATS: Record<string, { frames: number; stills?: Still[] }> = {
+  login: { frames: 300, stills: [{ src: d(1), at: 0 }, { src: d(3), at: 60 }, { src: d(5), at: 120 }, { src: d(10), at: 170 }, { src: d(12), at: 230 }] },
+  whisp: { frames: 360, stills: [{ src: d(14), at: 0 }, { src: d(15), at: 70 }] },
+  anchor: { frames: 240, stills: [{ src: d(17), at: 0 }, { src: d(19), at: 50 }, { src: d(21), at: 130 }] },
+  escrow: { frames: 180, stills: [{ src: d(22), at: 0 }] },
+  gate: { frames: 300, stills: [{ src: d(35), at: 0 }] },
   camera: { frames: 60 },
-  release: { frames: 300, from: 0, speed: 4 },
-  verify: { frames: 360, from: 0, speed: 1 },
+  release: { frames: 300, stills: [{ src: d(24), at: 0 }, { src: d(25), at: 30 }, { src: d(27), at: 120 }, { src: d(28), at: 210 }, { src: d(31), at: 255 }] },
+  verify: {
+    frames: 420,
+    stills: [
+      { src: x(2), at: 0, url: "alpha-pass-nine.vercel.app/lote/2026-JAE-014-D3KPZDQ" },
+      { src: x(3), at: 75 },
+      { src: x(5), at: 160, url: `${EXPERT}/tx/e042af41…` },
+      { src: x(10), at: 270, url: `${EXPERT}/contract/CCFYFVS6…` },
+      { src: x(12), at: 330 },
+    ],
+  },
 };
 export const S04_DURATION = Object.values(BEATS).reduce((sum, b) => sum + b.frames, 0);
 
-export const S04Demo: React.FC<S04Props> = ({ screen, camera }) => {
-  const stage = (b: { from: number; speed: number }, placeholder: string, extra: Partial<React.ComponentProps<typeof ScreenStage>> = {}) => (
-    <ScreenStage screen={screen} camera={camera} screenFrom={b.from} speed={b.speed} placeholder={placeholder} {...extra} />
+export const S04Demo: React.FC<S04Props> = ({ camera }) => {
+  const stage = (key: keyof typeof BEATS, extra: Partial<React.ComponentProps<typeof ScreenStage>> = {}) => (
+    <ScreenStage stills={BEATS[key].stills} camera={camera} {...extra} />
   );
   return (
     <Series>
       <Series.Sequence durationInFrames={BEATS.login.frames}>
-        {stage(BEATS.login, "Cooperativa → Entrar con correo → Preparar mi wallet")}
-        <Sequence from={150}><Badge text="0 XLM" sub="comisiones pagadas por Alpha Pass" x={1290} y={150} /></Sequence>
+        {stage("login")}
+        <Sequence from={235}><Badge text="0 XLM" sub="comisiones pagadas por Alpha Pass" x={1180} y={150} /></Sequence>
       </Series.Sequence>
       <Series.Sequence durationInFrames={BEATS.whisp.frames}>
-        {stage(BEATS.whisp, "Continuar: evaluar las 5 parcelas con Whisp", { zoom: { x: 30, y: 55, scale: 1.3, fromFrame: 60, toFrame: 340 } })}
-        <Sequence from={150} durationInFrames={190}><Spotlight x={300} y={560} w={600} h={150} label="Chontalí · alerta: queda fuera" /></Sequence>
+        {stage("whisp")}
+        <Sequence from={90} durationInFrames={150}><Spotlight x={300} y={640} w={240} h={200} label="4 de 5 parcelas aptas · 1 con alerta" side="top" /></Sequence>
+        <Sequence from={245}><Badge text="58 sacos" sub="Whisp (Open Foris) · una parcela fuera" x={1180} y={150} /></Sequence>
       </Series.Sequence>
       <Series.Sequence durationInFrames={BEATS.anchor.frames}>
-        {stage(BEATS.anchor, "Firmar: anclar la raíz del pasaporte (Pollar)")}
-        <Sequence from={120}><Badge text="Pasaporte anclado" sub="en Stellar · una sola firma" x={1180} y={150} /></Sequence>
+        {stage("anchor")}
+        <Sequence from={140}><Badge text="Pasaporte anclado" sub="en Stellar · una sola firma" x={1100} y={150} /></Sequence>
       </Series.Sequence>
       <Series.Sequence durationInFrames={BEATS.escrow.frames}>
-        {stage(BEATS.escrow, "El importador deposita en el escrow")}
-        <Sequence from={40}><Badge text="150 USDC" sub="en escrow · Trustless Work" x={1290} y={150} /></Sequence>
+        {stage("escrow")}
+        <Sequence from={40}><Badge text="150 USDC" sub="en escrow · Trustless Work" x={1180} y={150} /></Sequence>
       </Series.Sequence>
       <Series.Sequence durationInFrames={BEATS.gate.frames}>
-        {stage(BEATS.gate, "Imagen congelada: “Intentar liberar el acopio sin prueba” ✕", { dim: 0.35 })}
-        <Sequence from={90}><Rejected /></Sequence>
+        {stage("gate")}
+        <Sequence from={20} durationInFrames={90}><Spotlight x={300} y={480} w={760} h={110} label="El pago intenta salir sin prueba de acopio" side="bottom" /></Sequence>
+        <Sequence from={120}><Rejected /></Sequence>
       </Series.Sequence>
       <Series.Sequence durationInFrames={BEATS.camera.frames}>
         <CameraCut camera={camera} />
       </Series.Sequence>
       <Series.Sequence durationInFrames={BEATS.release.frames}>
-        {stage(BEATS.release, "El verificador firma y se liberan los tres hitos (acelerado)")}
-        <Sequence from={30}><Paid /></Sequence>
+        {stage("release")}
+        <Paid />
       </Series.Sequence>
       <Series.Sequence durationInFrames={BEATS.verify.frames}>
-        {stage(BEATS.verify, "/verificar · la credencial del lote", { url: "alpha-pass-nine.vercel.app/verificar" })}
-        <Sequence from={60}><Checks /></Sequence>
+        {stage("verify", { zoom: { x: 5, y: 75, scale: 1.3, fromFrame: 175, toFrame: 265 } })}
+        <Sequence from={300}><Badge text="Público en Stellar" sub="cada firma y cada pago, verificables" x={1100} y={150} /></Sequence>
       </Series.Sequence>
     </Series>
   );
