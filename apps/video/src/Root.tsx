@@ -1,6 +1,7 @@
 import { Composition } from "remotion";
 import { KitPreview } from "./KitPreview";
 import { CaptionedTake } from "./CaptionedTake";
+import { S01_DURATION, S01Apertura } from "./sections/S01Apertura";
 import { SectionCard } from "./components/SectionCard";
 import { LowerThird } from "./components/LowerThird";
 import { ScreenStage } from "./components/ScreenStage";
@@ -8,6 +9,8 @@ import { FPS, HEIGHT, WIDTH } from "./theme";
 
 export const RemotionRoot: React.FC = () => (
   <>
+    <Composition id="S01-Apertura" component={S01Apertura} durationInFrames={S01_DURATION} fps={FPS} width={WIDTH} height={HEIGHT}
+      defaultProps={{ name: "[Tu nombre]", role: "[Tu rol] · Alpha Pass" }} />
     <Composition id="KitPreview" component={KitPreview} durationInFrames={405} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="SectionCard" component={SectionCard} durationInFrames={90} fps={FPS} width={WIDTH} height={HEIGHT}
       defaultProps={{ eyebrow: "Sección", title: "Título de la sección", tone: "dark" as const }} />
