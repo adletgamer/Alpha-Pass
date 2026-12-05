@@ -175,9 +175,9 @@ Proyecto construido para **Stellar Codember Perú 2026**:
 
 | Integrante | GitHub / Handle | Rol | Contribuciones Clave |
 | :--- | :--- | :--- | :--- |
-| **Alejandra Cecilia Catacora Vasquez** | `@adletgamer` | **Team Leader Technical** | Arquitectura general del sistema, desarrollo de contratos Soroban (`LotPassport`, `PremiumSplitter`), patrocinio CAP-15/CAP-33 e integraciones on-chain. |
-| **Katya Elizabeth Mango** | `@dammasgo` | **Product, UX/UI & Frontend** | Diseño de producto ReFi/AgTech, experiencia de usuario multi-rol, implementación de interfaz web y estructura del pasaporte público. |
-| **Julio Israel Gonia Castilla** | `@julito0002` | **Full-Stack & Integraciones** | Integración de servicios externos (FAO Whisp, Trustless Work, Pollar, SEP-24), endpoints de servidor y validación de pruebas end-to-end. |
+| **Alejandra Cecilia Catacora Vasquez** | `@adletgamer` | **CEO** | Arquitectura general del sistema, desarrollo de contratos Soroban (`LotPassport`, `PremiumSplitter`), patrocinio CAP-15/CAP-33 e integraciones on-chain. |
+| **Katya Elizabeth Mango** | `@dammasgo` | **CMO** | Diseño de producto ReFi/AgTech, experiencia de usuario multi-rol, implementación de interfaz web y estructura del pasaporte público. |
+| **Julio Israel Gonia Castilla** | `@julito0002` | **IT Dev** | Integración de servicios externos (FAO Whisp, Trustless Work, Pollar, SEP-24), endpoints de servidor y validación de pruebas end-to-end. |
 
 ---
 
