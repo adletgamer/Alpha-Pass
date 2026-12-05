@@ -1,10 +1,15 @@
 // Escenario de una demostración: la grabación de pantalla dentro de un navegador limpio,
 // con la cámara de quien presenta en una burbuja. Sin archivo aún, muestra un marcador
 // para poder diseñar el timing antes de grabar.
-import { AbsoluteFill, interpolate, OffthreadVideo, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, interpolate, OffthreadVideo, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { color, mono, sans } from "../theme";
 
+/** Captura fija de la toma: entra en el cuadro `at` del tramo; `url` cambia la barra del navegador. */
+export type Still = { src: string; at: number; url?: string };
+
 export type ScreenStageProps = {
+  /** En lugar de un video: capturas en secuencia, con fundido entre una y otra. */
+  stills?: Still[];
   /** Ruta en public/ de la grabación de pantalla, p. ej. "recordings/demo-cooperativa.mp4". */
   screen?: string;
   /** Ruta en public/ del video de cámara. */
@@ -19,6 +24,8 @@ export type ScreenStageProps = {
   speed?: number;
   /** Oscurece la pantalla para que destaque lo que se pone encima. */
   dim?: number;
+  /** Muestra el círculo de cámara. Falso cuando la cámara se monta aparte. */
+  bubble?: boolean;
 };
 
 const Placeholder: React.FC<{ label: string }> = ({ label }) => (
@@ -27,10 +34,29 @@ const Placeholder: React.FC<{ label: string }> = ({ label }) => (
   </AbsoluteFill>
 );
 
-export const ScreenStage: React.FC<ScreenStageProps> = ({ screen, camera, url = "alpha-pass-nine.vercel.app/demo", zoom, placeholder = "Grabación de pantalla", screenFrom = 0, speed = 1, dim = 0 }) => {
+const FADE = 8;
+
+/** Las capturas en secuencia: la activa entra con fundido sobre la anterior, con un acercamiento muy lento. */
+const StillSequence: React.FC<{ stills: Still[] }> = ({ stills }) => {
+  const frame = useCurrentFrame();
+  const active = stills.reduce((idx, s, i) => (frame >= s.at ? i : idx), 0);
+  const drift = interpolate(frame, [0, 600], [1, 1.03], { extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill style={{ transform: `scale(${drift})`, transformOrigin: "50% 0%" }}>
+      {stills.map((s, i) => {
+        if (i < active - 1 || i > active) return null;
+        const o = i === active ? interpolate(frame, [s.at, s.at + FADE], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 1;
+        return <Img key={s.src + i} src={staticFile(s.src)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 0%", opacity: i === 0 ? 1 : o }} />;
+      })}
+    </AbsoluteFill>
+  );
+};
+
+export const ScreenStage: React.FC<ScreenStageProps> = ({ stills, screen, camera, url: baseUrl = "alpha-pass-nine.vercel.app/demo", zoom, placeholder = "Grabación de pantalla", screenFrom = 0, speed = 1, dim = 0, bubble = true }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const enter = spring({ frame, fps, config: { damping: 200 } });
+  const url = stills ? ([...stills].reverse().find((s) => frame >= s.at && s.url)?.url ?? baseUrl) : baseUrl;
   const z = zoom
     ? interpolate(frame, [zoom.fromFrame, zoom.fromFrame + 18, zoom.toFrame - 18, zoom.toFrame], [1, zoom.scale, zoom.scale, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
     : 1;
@@ -44,16 +70,16 @@ export const ScreenStage: React.FC<ScreenStageProps> = ({ screen, camera, url = 
         </div>
         <div style={{ position: "absolute", inset: "56px 0 0 0", overflow: "hidden" }}>
           <AbsoluteFill style={{ transform: `scale(${z})`, transformOrigin: zoom ? `${zoom.x}% ${zoom.y}%` : "50% 50%" }}>
-            {screen ? <OffthreadVideo src={staticFile(screen)} muted trimBefore={screenFrom} playbackRate={speed} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Placeholder label={placeholder} />}
+            {stills ? <StillSequence stills={stills} /> : screen ? <OffthreadVideo src={staticFile(screen)} muted trimBefore={screenFrom} playbackRate={speed} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Placeholder label={placeholder} />}
           </AbsoluteFill>
           {dim > 0 && <AbsoluteFill style={{ background: `rgba(13,37,27,${dim})` }} />}
         </div>
       </div>
-      <div style={{ position: "absolute", right: 70, bottom: 60, width: 300, height: 300, borderRadius: 150, overflow: "hidden", border: `5px solid ${color.paper}`, boxShadow: "0 20px 40px -18px rgba(0,0,0,0.6)", background: color.green800, opacity: enter }}>
+      {bubble && <div style={{ position: "absolute", right: 70, bottom: 60, width: 300, height: 300, borderRadius: 150, overflow: "hidden", border: `5px solid ${color.paper}`, boxShadow: "0 20px 40px -18px rgba(0,0,0,0.6)", background: color.green800, opacity: enter }}>
         {camera
           ? <OffthreadVideo src={staticFile(camera)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           : <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", fontFamily: sans, fontWeight: 800, fontSize: 30, color: color.sage }}>Cámara</AbsoluteFill>}
-      </div>
+      </div>}
     </AbsoluteFill>
   );
 };
